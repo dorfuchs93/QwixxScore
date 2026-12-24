@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QwixxScore</title>
+<meta name="description" content="Digitaler Spielblock mit vier Farbreihen, Fehlwürfen und automatischer Punkteabrechnung.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<!-- Damit der Block vom Home-Bildschirm aus ohne Browserleisten startet -->
+<meta name="application-name" content="QwixxScore">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="QwixxScore">
+<!-- Name und Symbol für den Startbildschirm: manifest.json (Android), apple-touch-icon.png (iOS) -->
+<link rel="manifest" href="manifest.json?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Crect width='100' height='100' rx='20'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect x='0' y='0' width='50' height='50' fill='%23ffdedb'/%3E%3Cpath fill='%23d70015' d='M16 39.8H35.7V35.2H23.7V35.2L29.5 30.1C33.4 26.8 35.6 24.2 35.6 20.4C35.6 15.2 31.5 11.8 25.9 11.8C19.8 11.8 15.9 15.7 15.9 21.7H21.1C21.1 18.4 22.9 16.3 25.9 16.3C28.6 16.3 30.3 18.1 30.3 20.7C30.3 23.3 28.5 24.8 26.1 27L16 35.6Z'/%3E%3Crect x='50' y='0' width='50' height='50' fill='%23fff0b3'/%3E%3Cpath fill='%237a5600' d='M64.4 39.8H84.1V35.2H72.1V35.2L77.9 30.1C81.8 26.8 84 24.2 84 20.4C84 15.2 79.9 11.8 74.3 11.8C68.2 11.8 64.3 15.7 64.3 21.7H69.5C69.5 18.4 71.3 16.3 74.3 16.3C77 16.3 78.7 18.1 78.7 20.7C78.7 23.3 76.9 24.8 74.5 27L64.4 35.6Z'/%3E%3Crect x='0' y='50' width='50' height='50' fill='%23d3f2da'/%3E%3Cpath fill='%231c7a33' d='M20.4 60.6H15.2L8.4 65V70L14.9 65.9H14.9V88.2H20.4ZM23.5 88.2H43.2V83.6H31.1V83.6L37 78.5C40.8 75.2 43.1 72.6 43.1 68.8C43.1 63.6 39 60.2 33.3 60.2C27.2 60.2 23.3 64.1 23.3 70.1H28.6C28.6 66.8 30.4 64.7 33.3 64.7C36 64.7 37.8 66.5 37.8 69.1C37.8 71.7 36 73.2 33.6 75.4L23.5 84Z'/%3E%3Crect x='50' y='50' width='50' height='50' fill='%23d1e6ff'/%3E%3Cpath fill='%230055d4' d='M68.8 60.6H63.6L56.8 65V70L63.3 65.9H63.3V88.2H68.8ZM71.9 88.2H91.6V83.6H79.5V83.6L85.4 78.5C89.2 75.2 91.5 72.6 91.5 68.8C91.5 63.6 87.4 60.2 81.7 60.2C75.6 60.2 71.7 64.1 71.7 70.1H77C77 66.8 78.8 64.7 81.7 64.7C84.4 64.7 86.2 66.5 86.2 69.1C86.2 71.7 84.4 73.2 82 75.4L71.9 84Z'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* ---------- Farben: hell und dunkel nach Systemeinstellung ---------- */
+
+:root {
+  color-scheme: light dark;
+
+  --grund: #ffffff;                       /* Hintergrund */
+  --karte: #f2f2f7;                       /* Auswertung, Werkzeuge */
+  --erhoben: #ffffff;                     /* Ergebnisfeld */
+  --text: #000000;
+  --matt: rgb(60 60 67 / .34);            /* Zahlen, die nicht mehr gehen */
+  --flaeche: rgb(118 118 128 / .09);      /* Felder, die nicht mehr gehen */
+  --neutral: #6c6c70;
+  --neutral-zart: rgb(118 118 128 / .15);
+  --neutral-voll: #8e8e93;
+  --akzent: #007aff;
+  --warnung: #ff3b30;
+  --blatt: #ffffff;                       /* Nachfrage */
+  --zelle: #ffffff;                       /* Zeilen in Listen */
+  --trenner: rgb(60 60 67 / .16);
+  --schleier: rgb(0 0 0 / .32);
+
+  --breite: 1440px;                       /* breiter wird der Block nie */
+
+  /* Abstände wachsen mit dem Bildschirm mit */
+  --rand: clamp(10px, 3.6vmin, 32px);     /* zum Bildschirmrand */
+  --g: clamp(5px, 1.9vmin, 12px);         /* zwischen den Feldern einer Farbe */
+  --G: clamp(8px, 3.7vmin, 30px);         /* zwischen den Farben */
+  --b: clamp(31px, min(10.6vh, 5vw), 54px);   /* Fehlwürfe und Werkzeuge */
+  --z: calc(var(--b) * 1.04);             /* Höhe der Punktefelder */
+  --zs: min(var(--z) * .5, 2.7vw);        /* Schriftgröße der Punkte */
+  --t: clamp(32px, 9.4vh, 44px);          /* Höhe von Tabs und Würfeln */
+}
+
+/* voll = angekreuzt, zart = frei, zahl = Zahl auf zart, stift = Kreuz auf voll */
+.rot   { --voll: #ff3b30; --zart: #ffdedb; --zahl: #d70015; --stift: #ffffff; }
+.gelb  { --voll: #ffcc00; --zart: #fff0b3; --zahl: #7a5600; --stift: #1c1c1e; }
+.gruen { --voll: #28a745; --zart: #d3f2da; --zahl: #1c7a33; --stift: #ffffff; }
+.blau  { --voll: #007aff; --zart: #d1e6ff; --zahl: #0055d4; --stift: #ffffff; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #000000;
+    --karte: #1c1c1e;
+    --erhoben: #3a3a3c;
+    --text: #ffffff;
+    --matt: rgb(235 235 245 / .32);
+    --flaeche: rgb(118 118 128 / .17);
+    --neutral: #aeaeb2;
+    --neutral-zart: rgb(118 118 128 / .32);
+    --neutral-voll: #7c7c80;
+    --akzent: #0a84ff;
+    --warnung: #ff453a;
+    --blatt: #1c1c1e;
+    --zelle: #2c2c2e;
+    --trenner: rgb(84 84 88 / .6);
+    --schleier: rgb(0 0 0 / .55);
+  }
+  .rot   { --voll: #ff453a; --zart: #4d1a17; --zahl: #ff8a82; }
+  .gelb  { --voll: #ffd60a; --zart: #473b05; --zahl: #ffdf47; }
+  .gruen { --voll: #2bb24c; --zart: #113d1d; --zahl: #5be07f; }
+  .blau  { --voll: #0a84ff; --zart: #08305c; --zahl: #6cb5ff; }
+}
+
+.weiss { --voll: #ffffff; --stift: #1c1c1e; }
+
+/* ---------- Grundlagen ---------- */
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+
+body {
+  background: var(--grund);
+  color: var(--text);
+  font: 400 16px/1.35 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit; color: inherit; border: 0; padding: 0; background: none;
+  cursor: pointer; touch-action: manipulation;
+}
+button[aria-disabled="true"] { cursor: default; }
+button:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+
+svg { display: block; }
+.icon {
+  width: 52%; height: 52%;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---------- Aufbau ---------- */
+
+.app {
+  height: 100vh; height: 100dvh;
+  padding:
+    max(var(--rand), env(safe-area-inset-top))
+    max(var(--rand), env(safe-area-inset-right), (100vw - var(--breite)) / 2)
+    max(var(--rand), env(safe-area-inset-bottom))
+    max(var(--rand), env(safe-area-inset-left), (100vw - var(--breite)) / 2);
+  display: grid;
+  grid-template: "brett" minmax(0, 1fr) "leiste" auto / minmax(0, 1fr);
+  gap: calc(var(--rand) * 1.15);
+}
+.brett { grid-area: brett; container-type: size; min-width: 0; }
+.spielerleiste { grid-area: tabs; }
+.wuerfelleiste { grid-area: wuerfel; }
+.app:not(.mit-tabs) .spielerleiste, .app:not(.mit-wuerfeln) .wuerfelleiste { display: none; }
+
+/* Tabs und Würfel: im Querformat zusammen oben, im Hochformat Würfel unten am Daumen */
+.app.mit-tabs { grid-template: "tabs" auto "brett" minmax(0, 1fr) "leiste" auto / minmax(0, 1fr); }
+.app.mit-wuerfeln { grid-template: "wuerfel" auto "brett" minmax(0, 1fr) "leiste" auto / minmax(0, 1fr); }
+.app.mit-tabs.mit-wuerfeln { grid-template: "tabs wuerfel" auto "brett brett" minmax(0, 1fr) "leiste leiste" auto / minmax(0, 1fr) auto; }
+.app.mit-tabs, .app.mit-wuerfeln { row-gap: calc(var(--rand) * .95); }
+
+.reihen {
+  height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: space-evenly;
+  gap: var(--G);
+}
+
+/* Standard: 12 Felder nebeneinander. Die Feldgröße richtet sich nach dem,
+   was in Breite und Höhe knapper ist, so passt immer alles auf den Schirm. */
+.reihe {
+  --spalten: 12;
+  --wm: calc((100cqw - 11 * var(--g)) / 12);
+  --hm: calc((100cqh - 3 * var(--G)) / 4);
+  --w: min(var(--wm), var(--hm) * 1.45);
+  --h: min(var(--hm), var(--wm) * var(--hoch, 1));
+  --s: min(var(--w), var(--h));
+  display: grid;
+  grid-template-columns: repeat(var(--spalten), var(--w));
+  grid-auto-rows: var(--h);
+  gap: var(--g);
+}
+
+/* ---------- Felder ---------- */
+
+.feld {
+  position: relative;
+  display: grid; place-items: center;
+  border-radius: calc(var(--s) * .24);
+  background: var(--zart);
+  color: var(--zahl);
+  font-weight: 600; font-size: calc(var(--s) * .43); line-height: 1;
+  transition: background-color .18s, color .18s, transform .12s;
+}
+.feld:not([aria-disabled="true"]):active { transform: scale(.93); }
+
+/* nicht mehr erreichbar */
+.feld.weg { background: var(--flaeche); color: var(--matt); font-weight: 500; }
+
+/* letzte Zahl, solange fünf Kreuze fehlen: Umriss mit Fortschritt */
+.feld.wartet { background: none; box-shadow: inset 0 0 0 1.5px var(--zart); }
+.fortschritt { display: none; }
+.wartet .zahl { transform: translateY(-16%); opacity: .75; }
+.wartet .fortschritt {
+  display: block; position: absolute; bottom: 20%; left: 24%; right: 24%;
+  height: max(3px, calc(var(--s) * .06)); border-radius: 9px;
+  background: var(--zart); overflow: hidden;
+}
+.fortschritt i {
+  display: block; height: 100%; width: 100%; border-radius: inherit;
+  background: var(--voll); transform-origin: left; transition: width .2s;
+}
+
+/* angekreuzt */
+.kreuz {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; visibility: hidden;
+  fill: none; stroke: var(--stift); stroke-width: 6; stroke-linecap: round;
+}
+.an { background: var(--voll); color: var(--stift); }
+.an .zahl { opacity: .38; }
+.an .kreuz { visibility: visible; }
+.neu .kreuz { animation: erscheinen .18s ease-out; }
+@keyframes erscheinen { from { opacity: 0; transform: scale(.6); } }
+
+/* Schloss: rund, damit es sich von den Zahlen abhebt */
+.schloss { border-radius: 50%; width: var(--s); height: var(--s); place-self: center; }
+.schloss .icon { width: 48%; height: 48%; stroke-width: 2.1; }
+.schloss .zu { display: none; }
+.schloss.ist-zu .zu { display: block; }
+.schloss.ist-zu .auf { display: none; }
+.schloss.ist-zu { background: var(--flaeche); color: var(--voll); }
+.schloss.an { background: var(--voll); color: var(--stift); }
+.schloss.an .icon { opacity: .38; }
+
+/* ---------- Spieler-Tabs ---------- */
+
+.spielerleiste { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.spielerleiste .knopf { width: calc(var(--t) * 1.05); height: var(--t); }
+.spielerleiste .icon { width: 20px; height: 20px; }
+.tabs {
+  flex: 0 1 auto; min-width: 0; height: var(--t);
+  display: flex; gap: 2px; padding: 3px; margin-right: 4px;
+  background: var(--neutral-zart); border-radius: 999px;
+  position: relative; overflow-x: auto; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 0 1 auto; min-width: 62px; max-width: 170px; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 11px; border-radius: 999px;
+  font-size: 15px; font-weight: 500; line-height: 1.2; white-space: nowrap;
+  transition: background-color .15s;
+}
+.tab-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tab-name:has(.icon) { display: flex; align-items: center; gap: 3px; }
+.tab .icon { width: 17px; height: 17px; flex: none; }
+/* Punkte aufgedeckt: Name klein, Ergebnis darunter */
+.tab:has(b) { font-size: calc(var(--t) * .29); line-height: 1.15; }
+.tab:has(b) .icon { width: 1.1em; height: 1.1em; }
+.tab b { font-weight: 700; font-size: 1.36em; line-height: 1.05; }
+.tab[aria-selected="true"] { background: var(--erhoben); font-weight: 600; box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
+.tab:not([aria-selected="true"]):active { opacity: .5; }
+
+/* ---------- Würfel ---------- */
+
+.wuerfelleiste { display: flex; align-items: center; justify-content: center; gap: calc(var(--t) * .34); }
+.wuerfel-reihe { display: flex; gap: calc(var(--t) * .17); }
+.w {
+  width: var(--t); height: var(--t); border-radius: calc(var(--t) * .25);
+  background: var(--voll); transition: opacity .2s;
+}
+.w svg { width: 100%; height: 100%; fill: var(--stift); }
+.w.weiss { box-shadow: inset 0 0 0 1.5px rgb(60 60 67 / .22); }
+.w.blank { opacity: .32; }
+.w.rollt { animation: rollen .42s linear infinite; }
+.w.rollt:nth-child(2n) { animation-direction: reverse; animation-duration: .36s; }
+@keyframes rollen {
+  0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(.8) translateY(-10%); } 100% { transform: rotate(360deg) scale(1); }
+}
+.wurf-knopf {
+  width: calc(var(--t) * 1.5); height: var(--t); flex: none;
+  display: grid; place-items: center; border-radius: 999px;
+  background: var(--text); color: var(--grund);
+  transition: opacity .15s, transform .12s;
+}
+.wurf-knopf .icon { width: calc(var(--t) * .62); height: calc(var(--t) * .62); }
+.wurf-knopf:active { transform: scale(.94); }
+.wurf-knopf[aria-disabled="true"] { opacity: .4; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Leiste ---------- */
+
+.leiste {
+  grid-area: leiste;
+  position: relative;
+  display: grid; align-items: center;
+  grid-template: "fehl wertung werkzeug" auto / auto minmax(0, 1fr) auto;
+  gap: var(--rand) clamp(8px, 2vw, 28px);
+}
+
+.fehlwuerfe { grid-area: fehl; display: flex; gap: var(--g); }
+.fehl {
+  --s: var(--b);
+  --voll: var(--neutral-voll); --zart: var(--neutral-zart); --zahl: var(--neutral); --stift: #fff;
+  width: var(--b); height: var(--b);
+  font-size: calc(var(--b) * .36);
+}
+
+.wertung {
+  grid-area: wertung; justify-self: center;
+  width: 100%; max-width: calc(var(--z) * 13);
+  display: flex; align-items: center;
+  gap: clamp(2px, .7vw, 10px);
+  padding: calc(var(--z) * .14);
+  background: var(--karte); border-radius: calc(var(--z) * .38);
+  font-weight: 600; font-size: var(--zs); line-height: 1;
+}
+.wert {
+  flex: 1 1 0; min-width: 0;
+  height: var(--z);
+  display: grid; place-items: center;
+  border-radius: calc(var(--z) * .25);
+  background: var(--zart); color: var(--zahl);
+}
+.wert.minus { --zart: var(--neutral-zart); --zahl: var(--neutral); }
+.wert.summe {
+  flex-grow: 1.7;
+  background: var(--erhoben); color: var(--text);
+  font-weight: 700; font-size: 1.34em; letter-spacing: -.01em;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .08);
+}
+.verdeckt .wert { opacity: .55; }
+.op { flex: none; font-size: .8em; font-weight: 500; color: var(--neutral); }
+.umbruch { display: none; }
+
+.werkzeug {
+  grid-area: werkzeug; display: flex; gap: calc(var(--g) * .4);
+  background: var(--karte); border-radius: 999px; padding: 0 calc(var(--b) * .14);
+}
+.knopf {
+  flex: none;
+  width: var(--b); height: var(--b);
+  display: grid; place-items: center;
+  transition: opacity .15s;
+}
+.knopf:not([aria-disabled="true"]):active { opacity: .35; }
+.knopf[aria-disabled="true"] { opacity: .25; }
+.auge { height: var(--z); }
+.auge .auge-zu, .offen .auge .auge-auf { display: none; }
+.offen .auge .auge-zu { display: block; }
+[hidden] { display: none !important; }
+
+/* schmales Querformat: Auswertung enger setzen */
+@media (min-aspect-ratio: 11/10) and (max-width: 780px) {
+  .leiste { column-gap: 8px; }
+  .wertung { gap: 1px; padding-inline: 4px; }
+  .auge { width: calc(var(--b) * .85); }
+}
+
+/* Tablet quer und alles Schmalere: Die Auswertung bekommt eine eigene Zeile */
+@media (max-aspect-ratio: 33/20) {
+  :root {
+    --z: clamp(40px, 8.5vh, 76px);
+    --zs: min(var(--z) * .5, 3.5vw);
+  }
+  .leiste {
+    grid-template: "fehl werkzeug" auto "wertung wertung" auto / 1fr auto;
+    row-gap: calc(var(--rand) * .9);
+  }
+  .auge { width: clamp(32px, 9vw, 60px); }
+}
+
+/* ---------- Hochformat ---------- */
+
+@media (max-aspect-ratio: 11/10) {
+  :root {
+    --rand: clamp(12px, 4.2vmin, 34px);
+    --g: clamp(5px, 1.8vmin, 12px);
+    --G: clamp(12px, 4.6vmin, 34px);
+    --b: clamp(30px, (100vw - 2 * var(--rand) - 6 * var(--g) - 20px) / 8, 54px);
+    --z: clamp(38px, 6.9vh, 76px);
+    --zs: min(var(--z) * .5, 5.1vw);
+    --t: clamp(34px, 5.6vh, 52px);
+  }
+  .wertung { gap: .5vw; }
+  .wert.summe { font-size: 1.26em; }
+
+  .app.mit-wuerfeln { grid-template: "brett" minmax(0, 1fr) "wuerfel" auto "leiste" auto / minmax(0, 1fr); }
+  .app.mit-tabs.mit-wuerfeln { grid-template: "tabs" auto "brett" minmax(0, 1fr) "wuerfel" auto "leiste" auto / minmax(0, 1fr); }
+  .wuerfelleiste { --t: min(clamp(34px, 5.6vh, 60px), (100vw - 2 * var(--rand)) / 8.9); justify-content: space-between; }
+  .wurf-knopf { width: calc(var(--t) * 1.7); }
+}
+
+/* Nur auf kleinen Displays: jede Farbe in zwei Sechserzeilen, weil zwölf Felder
+   nebeneinander dort schmaler als 44 Pixel wären */
+@media (max-aspect-ratio: 11/10) and (max-width: 719px) {
+  .reihe {
+    --spalten: 6;
+    --wm: calc((100cqw - 5 * var(--g)) / 6);
+    --hm: calc((100cqh - 3 * var(--G) - 4 * var(--g)) / 8);
+  }
+}
+
+/* ---------- Tablets ---------- */
+
+/* größere Bedienelemente, Auswertung so breit wie der Block */
+@media (min-width: 720px) and (min-height: 600px) {
+  :root { --t: clamp(44px, 6.6vh, 60px); --b: clamp(48px, 6.6vmin, 62px); }
+  .wuerfelleiste { --t: clamp(44px, 6.6vmin, 64px); }
+  .wertung { max-width: none; gap: clamp(6px, 1vw, 14px); }
+  .tab { min-width: 84px; max-width: 220px; padding-inline: 18px; font-size: 17px; }
+  .spielerleiste .icon { width: 24px; height: 24px; }
+  .tab .icon { width: 19px; height: 19px; }
+}
+
+/* Tablet hochkant: Der Block bleibt als Gruppe zusammen in der Mitte, statt sich über
+   die ganze Höhe zu verteilen. Die Felder dürfen etwas höher als breit sein. */
+@media (max-aspect-ratio: 11/10) and (min-width: 720px) {
+  :root {
+    --hoch: 1.35;
+    --z: clamp(64px, 7vh, 92px);
+    --zs: min(var(--z) * .48, 4.4vw);
+    --brett: calc((min(100vw, var(--breite)) - 2 * var(--rand) - 11 * var(--g)) / 12 * var(--hoch) * 4 + 3.6 * var(--G));
+  }
+  .app { align-content: center; row-gap: calc(var(--rand) * 1.25); grid-template-rows: minmax(0, var(--brett)) auto; }
+  .app.mit-tabs, .app.mit-wuerfeln { row-gap: calc(var(--rand) * 1.25); }
+  .app.mit-tabs { grid-template-rows: auto minmax(0, var(--brett)) auto; }
+  .app.mit-wuerfeln { grid-template-rows: minmax(0, var(--brett)) auto auto; }
+  .app.mit-tabs.mit-wuerfeln { grid-template-rows: auto minmax(0, var(--brett)) auto auto; }
+  .wuerfelleiste { --t: clamp(48px, 8vmin, 76px); justify-content: center; gap: calc(var(--t) * .5); }
+  .wuerfel-reihe { gap: calc(var(--t) * .22); }
+}
+
+/* Hohes Hochformat: Das Ergebnis steht groß in einer zweiten Zeile */
+@media (max-aspect-ratio: 11/20) and (max-width: 719px) {
+  :root { --z: clamp(40px, 5.6vh, 60px); --zs: min(var(--z) * .46, 6vw); }
+  .wertung { flex-wrap: wrap; gap: 8px 1.4vw; padding: 10px; border-radius: 22px; }
+  .umbruch { display: block; flex-basis: 100%; }
+  .wert.summe { font-size: 1.5em; height: calc(var(--z) * 1.12); }
+  .gleich { font-size: 1.2em; padding-inline: 1.5vw; }
+  .auge { width: 14vw; height: calc(var(--z) * 1.12); }
+  .auge .icon { width: 26px; height: 26px; }
+}
+
+/* ---------- Homescreen-App auf iPhone und iPad ----------
+   Unter der Statusleiste zeichnet iOS ab Version 26 einen weichen Verlauf über die
+   Seite. Etwas mehr Abstand hält den Inhalt davon frei, und der deckende Streifen
+   gibt iOS eine Farbe für die Leiste vor. Handys im Querformat haben keine Leiste. */
+.oberkante { display: none; }
+@media (max-aspect-ratio: 11/10), (min-height: 600px) {
+  .ios-app .app { padding-top: max(34px, var(--rand), env(safe-area-inset-top)); }
+  .ios-app .oberkante {
+    display: block; position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 3;
+    background: var(--grund);
+  }
+}
+
+/* ---------- Nachfragen und Blätter ---------- */
+
+dialog {
+  margin: auto; border: 0; color: var(--text); background: var(--blatt);
+  border-radius: 30px; box-shadow: 0 12px 48px rgb(0 0 0 / .22);
+}
+dialog[open] { animation: aufgehen .2s ease-out; }
+@keyframes aufgehen { from { opacity: 0; transform: scale(1.05); } }
+dialog::backdrop { background: var(--schleier); }
+
+.alarm { padding: 22px 18px 18px; width: min(310px, calc(100vw - 40px)); }
+.alarm h2 { font-size: 17px; line-height: 1.3; font-weight: 600; padding-inline: 8px; overflow-wrap: anywhere; }
+.alarm p { margin-top: 5px; font-size: 15px; color: var(--neutral); padding-inline: 8px; overflow-wrap: anywhere; }
+.wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.wahl button {
+  min-height: 48px; border-radius: 999px; padding: 6px 10px;
+  font-size: 16px; font-weight: 600; background: var(--neutral-zart);
+}
+.wahl button:active { opacity: .6; }
+.wahl button[value="ja"] { background: var(--akzent); color: #fff; }
+.loeschen button[value="ja"] { background: var(--warnung); }
+
+.blatt {
+  width: min(370px, calc(100vw - 24px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+  padding: 14px 16px 18px; background: var(--karte); overflow-y: auto; overscroll-behavior: contain;
+}
+.blatt-kopf { display: flex; align-items: center; justify-content: center; position: relative; height: 40px; margin-bottom: 14px; }
+.blatt-kopf > .icon { width: 24px; height: 24px; }
+.fertig {
+  position: absolute; right: 0; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--akzent); color: #fff;
+}
+.fertig .icon { width: 22px; height: 22px; stroke-width: 2.6; }
+.fertig:active { opacity: .6; }
+
+.liste { list-style: none; padding: 0; background: var(--zelle); border-radius: 20px; overflow: hidden; }
+.zeile {
+  width: 100%; min-height: 54px; padding: 7px 14px;
+  display: flex; align-items: center; gap: 12px; position: relative;
+}
+.zeile + .zeile::before { content: ""; position: absolute; top: 0; left: 58px; right: 14px; height: 1px; background: var(--trenner); }
+.zeile:focus-visible { outline-offset: -3px; border-radius: 20px; }
+#optionen .zeile { gap: 10px; padding-inline: 12px; }
+#optionen .zeile + .zeile::before { left: 54px; right: 12px; }
+.wort { font-size: 17px; line-height: 1.2; text-align: left; }
+@media (max-width: 345px) { .wort { font-size: 15px; } }
+.marke {
+  flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--m); color: #fff;
+  display: grid; place-items: center;
+}
+.marke .icon { width: 22px; height: 22px; }
+.schalter {
+  flex: none; margin-left: auto; width: 52px; height: 32px; border-radius: 999px;
+  background: var(--neutral-zart); position: relative; transition: background-color .2s;
+}
+.schalter::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 28px; height: 28px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .18); transition: transform .2s;
+}
+[aria-checked="true"] > .schalter { background: #34c759; }
+[aria-checked="true"] > .schalter::after { transform: translateX(20px); }
+
+.varianten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.variante { display: grid; justify-items: center; gap: 8px; font-size: 15px; line-height: 1.2; white-space: nowrap; }
+.variante > svg {
+  width: 100%; height: auto; padding: 9px; border-radius: 14px; background: var(--grund);
+  box-shadow: inset 0 0 0 1px var(--trenner);
+}
+.variante > svg { overflow: visible; }
+.variante rect { fill: var(--zart); }
+.variante[aria-checked="true"] > svg { box-shadow: inset 0 0 0 3px var(--akzent); }
+.punkt {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  box-shadow: inset 0 0 0 1.5px var(--matt); color: transparent;
+}
+.punkt .icon { width: 15px; height: 15px; stroke-width: 3.2; }
+.variante[aria-checked="true"] .punkt { background: var(--akzent); color: #fff; box-shadow: none; }
+
+/* Anleitung zum Installieren */
+.weiter { flex: none; margin-left: auto; width: 18px; height: 18px; color: var(--matt); stroke-width: 2.6; }
+.blatt-kopf h2 { font-size: 17px; line-height: 1.2; font-weight: 600; max-width: calc(100% - 96px); text-align: center; }
+.schritte { counter-reset: schritt; }
+.schritte li {
+  counter-increment: schritt; position: relative;
+  display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 12px;
+}
+.schritte li::before {
+  content: counter(schritt); flex: none; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--akzent); color: #fff; font-size: 15px; font-weight: 600;
+}
+.schritte li + li::after { content: ""; position: absolute; top: 0; left: 50px; right: 12px; height: 1px; background: var(--trenner); }
+.schritte span { flex: 1; font-size: 16px; line-height: 1.3; }
+.schritte .bild {
+  flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--neutral-zart);
+  display: grid; place-items: center;
+}
+.schritte .bild .icon { width: 24px; height: 24px; }
+.fussnote { margin: 12px 8px 0; font-size: 14px; line-height: 1.35; color: var(--neutral); }
+
+/* Spielerliste */
+.spieler { padding: 4px 4px 4px 12px; background: var(--zelle); }
+.spieler + .spieler::before { left: 52px; }
+.weg-knopf {
+  width: 26px; height: 26px; flex: none; border-radius: 50%; position: relative;
+  display: grid; place-items: center; background: var(--warnung); color: #fff;
+}
+.weg-knopf::after { content: ""; position: absolute; inset: -9px; }
+.weg-knopf .icon { width: 18px; height: 18px; stroke-width: 3; }
+.weg-knopf[aria-disabled="true"] { background: var(--neutral-zart); color: var(--matt); }
+.spieler input {
+  flex: 1; min-width: 0; height: 46px; border: 0; background: none; color: inherit; outline: 0;
+  font: 400 17px/1.2 inherit; font-family: inherit; font-size: 17px;
+  -webkit-user-select: text; user-select: text;
+}
+.spieler input::placeholder { color: var(--matt); opacity: 1; }
+.spieler:focus-within { box-shadow: inset 0 0 0 2px var(--akzent); border-radius: 20px; }
+.griff { width: 48px; height: 46px; flex: none; display: grid; place-items: center; color: var(--neutral); touch-action: none; cursor: grab; }
+.griff .icon { width: 22px; height: 22px; }
+.zieht { z-index: 2; box-shadow: 0 6px 20px rgb(0 0 0 / .2); border-radius: 14px; }
+.dazu {
+  width: 100%; height: 50px; margin-top: 12px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--zelle); color: var(--akzent);
+}
+.dazu .icon { width: 24px; height: 24px; stroke-width: 2.4; }
+.dazu:active { opacity: .5; }
+.dazu[aria-disabled="true"] { opacity: .35; }
+
+/* sehr niedrige Displays */
+@media (max-height: 520px) {
+  .blatt-kopf { margin-bottom: 8px; }
+  #optionen .zeile { min-height: 46px; padding-block: 4px; }
+}
+
+/* Handy quer: Varianten und Schalter nebeneinander */
+@media (max-height: 460px) and (min-width: 540px) {
+  #optionen { width: min(660px, calc(100vw - 24px)); }
+  .optionen-inhalt { display: grid; grid-template-columns: 1fr 1.05fr; gap: 16px; align-items: center; }
+  .varianten { gap: 8px; }
+  .variante { font-size: 14px; }
+  .wort { font-size: 16px; line-height: 1.15; }
+  #optionen .zeile { min-height: 45px; padding-block: 4px; }
+  #anleitung { width: min(690px, calc(100vw - 24px)); padding-bottom: 14px; }
+  .schritte li { min-height: 48px; padding-block: 5px; }
+  .schritte .bild { width: 36px; height: 36px; }
+  .fussnote { margin-top: 9px; }
+  .varianten { margin: 0; }
+  .blatt-kopf { margin-bottom: 10px; }
+}
+
+.hinweis {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); translate: -50% 0;
+  width: max-content; max-width: 100%;
+  padding: 10px 18px; border-radius: 999px;
+  background: rgb(44 44 46 / .94); color: #fff; font-size: 15px; font-weight: 500;
+  opacity: 0; transition: opacity .18s; pointer-events: none; z-index: 5;
+}
+.hinweis.da { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></symbol>
+  <symbol id="i-vor" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></symbol>
+  <symbol id="i-neustart" viewBox="0 0 24 24"><path d="M20.200 3.800v5.400h-5.400M19.500 15a8 8 0 1 1-1.700-8.400l2.400 2.600"/></symbol>
+  <symbol id="i-zahnrad" viewBox="0 0 24 24"><path d="M10.16 5.35L10.39 2.64L13.61 2.64L13.84 5.35L15.40 6.00L17.48 4.24L19.76 6.52L18.00 8.60L18.65 10.16L21.36 10.39L21.36 13.61L18.65 13.84L18.00 15.40L19.76 17.48L17.48 19.76L15.40 18.00L13.84 18.65L13.61 21.36L10.39 21.36L10.16 18.65L8.60 18.00L6.52 19.76L4.24 17.48L6.00 15.40L5.35 13.84L2.64 13.61L2.64 10.39L5.35 10.16L6.00 8.60L4.24 6.52L6.52 4.24L8.60 6.00z"/><circle cx="12" cy="12" r="3.100"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-stift" viewBox="0 0 24 24"><path d="M4 20l1.100-4.700L16.300 4.100a2.200 2.200 0 0 1 3.200 0l.400.400a2.200 2.200 0 0 1 0 3.200L8.700 18.900zM14.200 6.200l3.600 3.600"/></symbol>
+  <symbol id="i-haken" viewBox="0 0 24 24"><path d="M5 12.500l4.700 4.700L19 7.500"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6.500 12h11"/></symbol>
+  <symbol id="i-griff" viewBox="0 0 24 24"><path d="M4.500 7.500h15M4.500 12h15M4.500 16.500h15"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.700"/><path d="M4.800 20c.400-4 3.300-6 7.200-6s6.800 2 7.200 6"/></symbol>
+  <symbol id="i-personen" viewBox="0 0 24 24"><circle cx="9" cy="8.300" r="3.300"/><path d="M2.800 19.500c.300-3.600 2.800-5.400 6.200-5.400s5.900 1.800 6.200 5.400M15.600 5.200a3.300 3.300 0 0 1 0 6.200M18 14.700c1.900.700 3.100 2.300 3.300 4.800"/></symbol>
+  <symbol id="i-wuerfel" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><g fill="currentColor" stroke="none"><circle cx="8.300" cy="8.300" r="1.500"/><circle cx="15.700" cy="8.300" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="8.300" cy="15.700" r="1.500"/><circle cx="15.700" cy="15.700" r="1.500"/></g></symbol>
+  <symbol id="i-installieren" viewBox="0 0 24 24"><path d="M8 9H6.500A2.500 2.500 0 0 0 4 11.500v7A2.500 2.500 0 0 0 6.500 21h11a2.500 2.500 0 0 0 2.500-2.500v-7A2.500 2.500 0 0 0 17.500 9H16M12 2.500V15M8.200 11.200L12 15l3.800-3.800"/></symbol>
+  <symbol id="i-teilen" viewBox="0 0 24 24"><path d="M8 9H6.500A2.500 2.500 0 0 0 4 11.500v7A2.500 2.500 0 0 0 6.500 21h11a2.500 2.500 0 0 0 2.500-2.500v-7A2.500 2.500 0 0 0 17.500 9H16M12 15V2.500M8.200 6.300L12 2.500l3.800 3.800"/></symbol>
+  <symbol id="i-dazu" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-punkte" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
+  <symbol id="i-punkte-hoch" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></g></symbol>
+  <symbol id="i-kompass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.800 8.200l-2.300 5.300-5.300 2.300 2.300-5.300z"/></symbol>
+  <symbol id="i-pfeil" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-vollbild" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-auge" viewBox="0 0 24 24"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-auge-zu" viewBox="0 0 24 24"><path d="M10 5.200A9.600 9.600 0 0 1 12 5c6.400 0 10 7 10 7a17 17 0 0 1-3 3.800M6.300 6.800C3.500 8.700 2 12 2 12s3.600 7 10 7a9.700 9.700 0 0 0 5.200-1.500M10 10a3 3 0 0 0 4 4M3 3l18 18"/></symbol>
+  <symbol id="i-offen" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.500"/><path d="M8 11V7a4 4 0 0 1 7.700-1.500"/></symbol>
+  <symbol id="i-zu" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.500" fill="currentColor"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+
+<div class="oberkante" aria-hidden="true"></div>
+
+<main class="app" id="app">
+  <div class="spielerleiste">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Spieler"></div>
+    <button class="knopf" id="spieler-neu" type="button" aria-label="Spieler hinzufügen" title="Spieler hinzufügen"><svg class="icon"><use href="#i-plus"/></svg></button>
+    <button class="knopf" id="spieler-bearbeiten" type="button" aria-label="Spieler bearbeiten" title="Spieler bearbeiten"><svg class="icon"><use href="#i-stift"/></svg></button>
+  </div>
+
+  <div class="wuerfelleiste">
+    <div class="wuerfel-reihe" id="wuerfel"></div>
+    <button class="wurf-knopf" id="wuerfeln" type="button" aria-label="Würfeln" title="Würfeln"><svg class="icon"><use href="#i-wuerfel"/></svg></button>
+    <span class="nur-vorlesen" id="wurf-text" role="status"></span>
+  </div>
+
+  <div class="brett"><div class="reihen" id="reihen"></div></div>
+
+  <div class="leiste">
+    <div class="fehlwuerfe" id="fehlwuerfe" role="group" aria-label="Fehlwürfe"></div>
+
+    <div class="wertung verdeckt" id="wertung" role="group" aria-label="Punkteabrechnung">
+      <span class="wert rot"   data-w="0"></span><span class="op">+</span>
+      <span class="wert gelb"  data-w="1"></span><span class="op">+</span>
+      <span class="wert gruen" data-w="2"></span><span class="op">+</span>
+      <span class="wert blau"  data-w="3"></span><span class="op">−</span>
+      <span class="wert minus" data-w="f"></span><span class="umbruch"></span><span class="op gleich">=</span>
+      <span class="wert summe" data-w="s"></span>
+      <button class="knopf auge" id="auge" type="button">
+        <svg class="icon auge-auf"><use href="#i-auge"/></svg>
+        <svg class="icon auge-zu"><use href="#i-auge-zu"/></svg>
+      </button>
+    </div>
+
+    <div class="werkzeug" role="group" aria-label="Werkzeuge">
+      <button class="knopf" id="zurueck" type="button" aria-label="Rückgängig" title="Rückgängig"><svg class="icon"><use href="#i-zurueck"/></svg></button>
+      <button class="knopf" id="vor" type="button" aria-label="Wiederherstellen" title="Wiederherstellen"><svg class="icon"><use href="#i-vor"/></svg></button>
+      <button class="knopf" id="neu" type="button" aria-label="Neues Spiel" title="Neues Spiel"><svg class="icon"><use href="#i-neustart"/></svg></button>
+      <button class="knopf" id="zahnrad" type="button" aria-label="Optionen" title="Optionen"><svg class="icon"><use href="#i-zahnrad"/></svg></button>
+    </div>
+
+    <div class="hinweis" id="hinweis" role="status"></div>
+  </div>
+</main>
+
+<!-- Optionen -->
+<dialog class="blatt" id="optionen" aria-label="Optionen">
+  <div class="blatt-kopf">
+    <svg class="icon"><use href="#i-zahnrad"/></svg>
+    <button class="fertig" type="button" aria-label="Fertig" title="Fertig"><svg class="icon"><use href="#i-haken"/></svg></button>
+  </div>
+  <div class="optionen-inhalt">
+    <div class="varianten" id="varianten" role="radiogroup" aria-label="Spielvariante"></div>
+    <div class="liste">
+      <button class="zeile" id="s-mehrere" type="button" role="switch">
+        <span class="marke" style="--m:#5856d6"><svg class="icon"><use href="#i-personen"/></svg></span><span class="wort">mehrere Spieler</span><span class="schalter"></span>
+      </button>
+      <button class="zeile" id="s-wuerfeln" type="button" role="switch">
+        <span class="marke" style="--m:#ff9500"><svg class="icon"><use href="#i-wuerfel"/></svg></span><span class="wort">digitale Würfel</span><span class="schalter"></span>
+      </button>
+      <button class="zeile" id="s-punkte" type="button" role="switch">
+        <span class="marke" style="--m:#007aff"><svg class="icon"><use href="#i-auge"/></svg></span><span class="wort">Punkte immer anzeigen</span><span class="schalter"></span>
+      </button>
+      <button class="zeile" id="s-vollbild" type="button" role="switch" hidden>
+        <span class="marke" style="--m:#8e8e93"><svg class="icon"><use href="#i-vollbild"/></svg></span><span class="wort">Vollbild</span><span class="schalter"></span>
+      </button>
+      <button class="zeile" id="s-installieren" type="button" hidden>
+        <span class="marke" style="--m:#30b0c7"><svg class="icon"><use href="#i-installieren"/></svg></span><span class="wort">als App installieren</span><svg class="icon weiter"><use href="#i-pfeil"/></svg>
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Spieler benennen, sortieren, hinzufügen, entfernen -->
+<dialog class="blatt" id="spielerblatt" aria-label="Spieler">
+  <div class="blatt-kopf">
+    <svg class="icon"><use href="#i-personen"/></svg>
+    <button class="fertig" type="button" aria-label="Fertig" title="Fertig"><svg class="icon"><use href="#i-haken"/></svg></button>
+  </div>
+  <ul class="liste" id="spielerliste"></ul>
+  <button class="dazu" id="spieler-dazu" type="button" aria-label="Spieler hinzufügen" title="Spieler hinzufügen"><svg class="icon"><use href="#i-plus"/></svg></button>
+</dialog>
+
+<!-- Anleitung: Inhalt je nach Gerät und Browser -->
+<dialog class="blatt" id="anleitung" aria-labelledby="anleitung-titel">
+  <div class="blatt-kopf">
+    <h2 id="anleitung-titel"></h2>
+    <button class="fertig" type="button" aria-label="Fertig" title="Fertig"><svg class="icon"><use href="#i-haken"/></svg></button>
+  </div>
+  <ol class="liste schritte" id="schritte"></ol>
+  <p class="fussnote" id="anleitung-hinweis"></p>
+</dialog>
+
+<!-- Nachfrage -->
+<dialog class="alarm" id="frage" aria-labelledby="frage-titel">
+  <form method="dialog">
+    <h2 id="frage-titel"></h2>
+    <p id="frage-text"></p>
+    <div class="wahl">
+      <button value="nein" id="frage-nein"></button>
+      <button value="ja" id="frage-ja"></button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ===== Regeln =====
+     Wer die letzte Zahl einer Reihe ankreuzt, bekommt das Kreuz beim Schloss
+     automatisch dazu, und es zählt mit (höchstens 12 Kreuze, 78 Punkte).
+     Wer nur das Schloss antippt, sperrt die Reihe ohne Kreuz, weil jemand
+     anderes sie abgeschlossen hat. Das gilt in allen drei Varianten.        */
+  const KREUZE_VOR_LETZTER = 5;
+  const MAX_FEHLWUERFE = 4;
+  const PUNKTE_JE_FEHLWURF = 5;
+  const LETZTE = 10;                       // Position der letzten Zahl (0 bis 10)
+  const MAX_SPIELER = 12;
+
+  /* Reihe 0 bis 3 hat immer das rote, gelbe, grüne und blaue Schloss. */
+  const FARBEN = [
+    { name: "Rot",  klasse: "rot" },
+    { name: "Gelb", klasse: "gelb" },
+    { name: "Grün", klasse: "gruen" },
+    { name: "Blau", klasse: "blau" },
+  ];
+  const ROT = 0, GELB = 1, GRUEN = 2, BLAU = 3;
+
+  const einzeln = (farbe, ...zahlen) => zahlen.map(zahl => ({ farbe, zahl }));
+  const teil = (farbe, von, bis) =>
+    einzeln(farbe, ...Array.from({ length: Math.abs(bis - von) + 1 }, (_, n) => von + n * Math.sign(bis - von)));
+
+  const VARIANTEN = [
+    { name: "klassisch", reihen: [
+      teil(ROT, 2, 12), teil(GELB, 2, 12), teil(GRUEN, 12, 2), teil(BLAU, 12, 2),
+    ] },
+    { name: "gemixxt 1", reihen: [
+      [...teil(GELB, 2, 4),    ...teil(BLAU, 5, 7),  ...teil(GRUEN, 8, 10), ...teil(ROT, 11, 12)],
+      [...teil(ROT, 2, 3),     ...teil(GRUEN, 4, 7), ...teil(BLAU, 8, 9),   ...teil(GELB, 10, 12)],
+      [...teil(BLAU, 12, 10),  ...teil(GELB, 9, 7),  ...teil(ROT, 6, 4),    ...teil(GRUEN, 3, 2)],
+      [...teil(GRUEN, 12, 11), ...teil(ROT, 10, 7),  ...teil(GELB, 6, 5),   ...teil(BLAU, 4, 2)],
+    ] },
+    { name: "gemixxt 2", reihen: [
+      einzeln(ROT,   10, 6, 2, 8, 3, 4, 12, 5, 9, 7, 11),
+      einzeln(GELB,  9, 12, 4, 6, 7, 2, 5, 8, 11, 3, 10),
+      einzeln(GRUEN, 8, 2, 10, 12, 6, 9, 7, 4, 5, 11, 3),
+      einzeln(BLAU,  5, 7, 11, 9, 12, 3, 8, 10, 2, 6, 4),
+    ] },
+  ];
+
+  /* ===== Spielstand =====
+     Jeder Spielzug besteht aus zwei Zeichen:
+       1. Zeichen: Reihe von oben, 0 bis 3, oder 4 für einen Fehlwurf
+       2. Zeichen: Spalte von links, 0 bis 9 und a (letzte Zahl), b = Schloss
+     Der Stand eines Spielers ist eine Zeichenkette, zum Beispiel "020540.2b":
+     Vor dem Punkt steht, was gespielt ist, danach, was rückgängig gemacht wurde
+     und sich wiederherstellen lässt. Das Spielfeld wird daraus immer neu aufgebaut.
+
+     Jede Variante merkt sich ihr eigenes Spiel: die Stände aller Spieler und den
+     letzten Wurf (sechs Zeichen, "-" für einen Würfel, der nicht mehr dabei ist). */
+  const FEHLWURF = "40";
+  const SCHLOSS = 11;
+  const code = (reihe, spalte) => `${reihe}${spalte.toString(16)}`;
+  const zuegeAus = text => text.match(/../g) || [];
+
+  const standard = () => ({
+    variante: 0, mehrere: false, wuerfeln: false, punkteImmer: false,
+    spieler: [{ id: "1", name: "" }], aktiv: "1",
+    spiele: VARIANTEN.map(() => ({ wurf: "", staende: {} })),
+  });
+  let daten = standard();
+  let sichtbar = false;                    // Punkte über das Auge aufgedeckt, gilt bis zum Neuladen
+  const punkteOffen = () => daten.punkteImmer || sichtbar;
+
+  const spiel = () => daten.spiele[daten.variante];
+  const mitspieler = () => (daten.mehrere ? daten.spieler : daten.spieler.filter(p => p.id === daten.aktiv));
+  const spielerName = p => p.name.trim() || `Spieler ${daten.spieler.indexOf(p) + 1}`;
+
+  const zugemacht = r => r.schloss || r.kreuze.includes(LETZTE);
+
+  function feldZustand(r, i) {
+    if (r.kreuze.includes(i)) return "an";
+    const bis = r.kreuze.length ? r.kreuze[r.kreuze.length - 1] : -1;
+    if (zugemacht(r) || i < bis) return "weg";
+    if (i === LETZTE && r.kreuze.length < KREUZE_VOR_LETZTER) {
+      const nochMoeglich = LETZTE - 1 - bis;
+      return r.kreuze.length + nochMoeglich < KREUZE_VOR_LETZTER ? "weg" : "wartet";
+    }
+    return "frei";
+  }
+
+  /* Wendet einen Zug an. Gibt false zurück, wenn er nach den Regeln nicht geht. */
+  function anwenden(stand, zug) {
+    if (zug[0] === FEHLWURF[0]) {
+      if (stand.fehl >= MAX_FEHLWUERFE) return false;
+      stand.fehl++;
+      return true;
+    }
+    const r = stand.reihen[zug[0]];
+    const spalte = parseInt(zug[1], 16);
+    if (spalte === SCHLOSS) {
+      if (zugemacht(r)) return false;
+      r.schloss = true;
+      return true;
+    }
+    if (feldZustand(r, spalte) !== "frei") return false;
+    r.kreuze.push(spalte);
+    return true;
+  }
+
+  const leer = () => ({ fehl: 0, reihen: FARBEN.map(() => ({ kreuze: [], schloss: false })) });
+
+  function verlauf(id = daten.aktiv) {
+    const [getan, offen] = (spiel().staende[id] || ".").split(".");
+    return { getan: zuegeAus(getan), offen: zuegeAus(offen) };
+  }
+
+  function spielstand(id) {
+    const stand = leer();
+    for (const zug of verlauf(id).getan) anwenden(stand, zug);
+    return stand;
+  }
+
+  function merken(getan, offen) {
+    spiel().staende[daten.aktiv] = getan.join("") + "." + offen.join("");
+    sichern();
+  }
+
+  function ziehen(zug) {
+    if (!anwenden(spielstand(), zug)) return;
+    merken([...verlauf().getan, zug], []);
+    zeichnen(zug);
+  }
+
+  function reihenPunkte(r) {
+    let n = r.kreuze.length;
+    if (r.kreuze.includes(LETZTE)) n++;    // Kreuz beim Schloss
+    return n * (n + 1) / 2;                // 1 + 2 + … + n
+  }
+
+  function abrechnung(id) {
+    const stand = spielstand(id);
+    const reihen = stand.reihen.map(reihenPunkte);
+    const minus = stand.fehl * PUNKTE_JE_FEHLWURF;
+    return { reihen, minus, summe: reihen.reduce((a, b) => a + b, 0) - minus };
+  }
+
+  /* ===== Speichern =====
+     Alles bleibt auf diesem Gerät und wird nie gesendet. Vor dem ersten Kreuz oder
+     der ersten Einstellung wird nichts gespeichert. Es gibt zwei Kopien:
+     localStorage ist beim Start sofort lesbar, wird von Browsern aber teils erst
+     nach einer Weile auf die Festplatte geschrieben. IndexedDB schreibt gleich und
+     übersteht so auch einen Absturz. Beim Laden gilt die neuere Kopie. */
+  const SPEICHER = "qwixxscore";
+  let gespeichert = null;                  // zuletzt geladener oder geschriebener Text
+  let db;
+
+  function datenbank() {
+    return db ||= new Promise((ok, fehler) => {
+      const q = indexedDB.open(SPEICHER, 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("stand");
+      q.onsuccess = () => ok(q.result);
+      q.onerror = () => fehler(q.error);
+    });
+  }
+
+  async function sichern() {
+    const text = JSON.stringify({ zeit: Date.now(), ...daten });
+    gespeichert = text;
+    try { localStorage.setItem(SPEICHER, text); } catch { /* ohne Speicher trotzdem spielbar */ }
+    try {
+      const d = await datenbank();
+      d.transaction("stand", "readwrite", { durability: "strict" }).objectStore("stand").put(text, "spiel");
+    } catch { /* localStorage genügt dann */ }
+  }
+
+  /* Lässt nur Züge durch, die nach den Regeln möglich sind. */
+  function geprueft(text) {
+    if (!/^([0-4][0-9ab])*\.([0-4][0-9ab])*$/.test(text)) return ".";
+    const [getan, offen] = text.split(".").map(zuegeAus);
+    const probe = leer();
+    const gut = [];
+    for (const zug of [...getan, ...offen]) {
+      if (!anwenden(probe, zug)) break;
+      gut.push(zug);
+    }
+    return gut.slice(0, getan.length).join("") + "." + gut.slice(getan.length).join("");
+  }
+
+  /* Liest den gespeicherten Text. Gibt { zeit, daten } zurück oder null. */
+  function lesen(text) {
+    if (typeof text !== "string") return null;
+    const d = standard();
+    const alt = /^([0-9ab]*\.[0-9ab]*)\.(\d+)$/.exec(text);     // Format der ersten Fassung
+    if (alt) {
+      d.spiele[0].staende["1"] = geprueft(alt[1]);
+      return { zeit: Number(alt[2]), daten: d };
+    }
+    try {
+      const q = JSON.parse(text);
+      const ids = new Set();
+      const spieler = q.spieler
+        .filter(p => /^\d+$/.test(p.id) && !ids.has(p.id) && ids.add(p.id))
+        .slice(0, MAX_SPIELER).map(p => ({ id: p.id, name: String(p.name ?? "").slice(0, 20) }));
+      if (spieler.length) d.spieler = spieler;
+      d.aktiv = d.spieler.some(p => p.id === q.aktiv) ? q.aktiv : d.spieler[0].id;
+      d.variante = VARIANTEN[q.variante] ? q.variante : 0;
+      d.mehrere = q.mehrere === true;
+      d.wuerfeln = q.wuerfeln === true;
+      d.punkteImmer = q.punkteImmer === true;
+      d.spiele.forEach((s, v) => {
+        const g = q.spiele[v] || {};
+        if (/^[1-6]{2}[1-6-]{4}$/.test(g.wurf)) s.wurf = g.wurf;
+        for (const p of d.spieler) if (typeof g.staende?.[p.id] === "string") s.staende[p.id] = geprueft(g.staende[p.id]);
+      });
+      return { zeit: Number(q.zeit) || 0, daten: d };
+    } catch { return null; }
+  }
+
+  function laden() {
+    let text = null;
+    try { text = localStorage.getItem(SPEICHER); } catch { /* Speicher gesperrt */ }
+    if (!text) return;
+    const hier = lesen(text);
+    if (hier) daten = hier.daten;
+    gespeichert = text;
+    datenbank().then(d => {
+      const q = d.transaction("stand").objectStore("stand").get("spiel");
+      q.onsuccess = () => {
+        const dort = lesen(q.result);
+        if (gespeichert !== text || !dort || dort.zeit <= (hier?.zeit || 0)) return;
+        daten = dort.daten;
+        allesZeichnen();
+      };
+    }).catch(() => { /* dann bleibt es bei localStorage */ });
+  }
+
+  /* ===== Spielfeld aufbauen ===== */
+  const $ = id => document.getElementById(id);
+  const icon = (name, klasse = "") => `<svg class="icon ${klasse}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const KREUZ_SVG = `<svg class="kreuz" viewBox="0 0 100 100" aria-hidden="true"><path d="M22 22l56 56M78 22L22 78"/></svg>`;
+
+  function knopf(klasse, inhalt, beiKlick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = klasse;
+    b.innerHTML = inhalt;
+    b.addEventListener("click", beiKlick);
+    return b;
+  }
+
+  let felder = [];
+
+  function aufbauen() {
+    $("reihen").replaceChildren();
+    felder = VARIANTEN[daten.variante].reihen.map((reihe, r) => {
+      const div = document.createElement("div");
+      div.className = "reihe";
+      div.setAttribute("role", "group");
+      div.setAttribute("aria-label", `Reihe ${r + 1}, Schloss ${FARBEN[r].name}`);
+
+      const zahlen = reihe.map(({ zahl }, i) => {
+        const fortschritt = i === LETZTE ? `<span class="fortschritt" aria-hidden="true"><i></i></span>` : "";
+        return knopf("feld", `<span class="zahl">${zahl}</span>${fortschritt}${KREUZ_SVG}`, () => {
+          const s = spielstand().reihen[r];
+          if (feldZustand(s, i) === "wartet") {
+            const fehlen = KREUZE_VOR_LETZTER - s.kreuze.length;
+            hinweis(`Für die ${zahl} ${fehlen === 1 ? "fehlt noch 1 Kreuz" : `fehlen noch ${fehlen} Kreuze`} in dieser Reihe.`);
+          } else ziehen(code(r, i));
+        });
+      });
+      const schloss = knopf("feld schloss", icon("offen", "auf") + icon("zu", "zu") + KREUZ_SVG, () => ziehen(code(r, SCHLOSS)));
+
+      div.append(...zahlen, schloss);
+      $("reihen").append(div);
+      return { zahlen, schloss };
+    });
+  }
+
+  const fehlFelder = Array.from({ length: MAX_FEHLWUERFE }, (_, n) => {
+    const b = knopf("feld fehl", `<span class="zahl">−${PUNKTE_JE_FEHLWURF}</span>${KREUZ_SVG}`, () => ziehen(FEHLWURF));
+    $("fehlwuerfe").append(b);
+    return b;
+  });
+
+  /* ===== Zeichnen ===== */
+  const TEXT = { an: "angekreuzt", weg: "gesperrt", wartet: "erst nach fünf Kreuzen", frei: "frei" };
+  const minusZeichen = n => String(n).replace("-", "−");
+
+  function zeichnen(neuerZug) {
+    const stand = spielstand();
+    const reihen = VARIANTEN[daten.variante].reihen;
+
+    stand.reihen.forEach((r, ri) => {
+      const zu = zugemacht(r);
+      felder[ri].zahlen.forEach((b, i) => {
+        const { farbe, zahl } = reihen[ri][i];
+        const z = feldZustand(r, i);
+        b.className = `feld ${FARBEN[farbe].klasse} ${z}` + (neuerZug === code(ri, i) ? " neu" : "");
+        b.setAttribute("aria-disabled", z !== "frei");
+        b.setAttribute("aria-label", `${FARBEN[farbe].name} ${zahl}, ${TEXT[z]}`);
+        if (i === LETZTE) b.querySelector(".fortschritt i").style.width = `${Math.min(1, r.kreuze.length / KREUZE_VOR_LETZTER) * 100}%`;
+      });
+      const s = felder[ri].schloss;
+      const mitKreuz = r.kreuze.includes(LETZTE);
+      s.className = `feld schloss ${FARBEN[ri].klasse}` + (zu ? " ist-zu" : "") + (mitKreuz ? " an" : "") + (neuerZug === code(ri, LETZTE) ? " neu" : "");
+      s.setAttribute("aria-disabled", zu);
+      s.setAttribute("aria-label", `Schloss ${FARBEN[ri].name}: ${mitKreuz ? "angekreuzt, Reihe geschlossen" : zu ? "Reihe geschlossen" : "Reihe schließen"}`);
+    });
+
+    fehlFelder.forEach((b, n) => {
+      const an = n < stand.fehl;
+      b.className = "feld fehl" + (an ? " an" : "") + (neuerZug === FEHLWURF && n === stand.fehl - 1 ? " neu" : "");
+      b.setAttribute("aria-disabled", stand.fehl >= MAX_FEHLWUERFE);
+      b.setAttribute("aria-label", `Fehlwurf ${n + 1}, ${an ? "angekreuzt" : "frei"}`);
+    });
+
+    const a = abrechnung();
+    const werte = { ...a.reihen, f: a.minus, s: a.summe };
+    $("wertung").querySelectorAll(".wert").forEach(el => {
+      el.textContent = punkteOffen() ? minusZeichen(werte[el.dataset.w]) : "•";
+    });
+    $("wertung").classList.toggle("verdeckt", !punkteOffen());
+    $("wertung").classList.toggle("offen", punkteOffen());
+    $("auge").hidden = daten.punkteImmer;            // dann gibt es nichts zu verdecken
+    $("auge").title = sichtbar ? "Punkte verbergen" : "Punkte anzeigen";
+    $("auge").setAttribute("aria-label", $("auge").title);
+
+    const { getan, offen } = verlauf();
+    $("zurueck").setAttribute("aria-disabled", !getan.length);
+    $("vor").setAttribute("aria-disabled", !offen.length);
+
+    tabsZeichnen();
+    if (!spiel().wurf) wuerfelZeichnen();
+  }
+
+  function tabsZeichnen() {
+    $("app").classList.toggle("mit-tabs", daten.mehrere);
+    if (!daten.mehrere) { $("tabs").replaceChildren(); return; }
+    $("tabs").replaceChildren(...daten.spieler.map((p, n) => {
+      const aktiv = p.id === daten.aktiv;
+      const b = knopf("tab", "", () => {
+        if (p.id === daten.aktiv) return;
+        daten.aktiv = p.id;
+        sichern();
+        zeichnen();
+        $("tabs").querySelector("[aria-selected=true]").focus({ preventScroll: true });
+      });
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", aktiv);
+      const name = document.createElement("span");
+      name.className = "tab-name";
+      if (p.name.trim()) name.textContent = p.name.trim();
+      else name.innerHTML = icon("person") + (n + 1);
+      b.append(name);
+      let text = spielerName(p);
+      if (punkteOffen()) {
+        const punkte = document.createElement("b");
+        punkte.textContent = minusZeichen(abrechnung(p.id).summe);
+        b.append(punkte);
+        text += `, ${punkte.textContent} Punkte`;
+      }
+      b.setAttribute("aria-label", text);
+      return b;
+    }));
+    const t = $("tabs"), an = t.querySelector("[aria-selected=true]");
+    if (an.offsetLeft < t.scrollLeft) t.scrollLeft = an.offsetLeft - 4;
+    else if (an.offsetLeft + an.offsetWidth > t.scrollLeft + t.clientWidth) t.scrollLeft = an.offsetLeft + an.offsetWidth - t.clientWidth + 4;
+  }
+
+  /* ===== Würfel ===== */
+  const WUERFEL = [{ name: "Weiß", klasse: "weiss" }, { name: "Weiß", klasse: "weiss" }, ...FARBEN];
+  const L = 27, M = 50, R = 73;
+  const AUGEN = {
+    1: [[M, M]], 2: [[L, L], [R, R]], 3: [[L, L], [M, M], [R, R]],
+    4: [[L, L], [R, L], [L, R], [R, R]], 5: [[L, L], [R, L], [M, M], [L, R], [R, R]],
+    6: [[L, L], [R, L], [L, M], [R, M], [L, R], [R, R]],
+  };
+  const augen = n => (AUGEN[n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9.500"/>`).join("");
+  const wuerfelEls = WUERFEL.map(({ klasse }) => {
+    const w = document.createElement("span");
+    w.className = "w " + klasse;
+    w.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"></svg>`;
+    $("wuerfel").append(w);
+    return w;
+  });
+  let rollUhren = [];
+
+  /* Ein Farbwürfel ist raus, sobald jemand am Gerät die Reihe mit diesem Schloss zu hat. */
+  const farbeRaus = f => mitspieler().some(p => zugemacht(spielstand(p.id).reihen[f]));
+
+  function zufallsAuge() {
+    const b = new Uint8Array(1);
+    do crypto.getRandomValues(b); while (b[0] >= 252);        // gleiche Chance für 1 bis 6
+    return b[0] % 6 + 1;
+  }
+
+  function wuerfelZeichnen(rollend = false) {
+    rollUhren.forEach(clearInterval);
+    rollUhren = [];
+    $("app").classList.toggle("mit-wuerfeln", daten.wuerfeln);
+    $("wuerfeln").setAttribute("aria-disabled", rollend);
+    const wurf = spiel().wurf;
+    wuerfelEls.forEach((w, i) => {
+      w.hidden = wurf ? wurf[i] === "-" : i > 1 && farbeRaus(i - 2);
+      w.classList.toggle("blank", !wurf);
+      w.classList.toggle("rollt", rollend);
+      w.firstChild.innerHTML = augen(wurf[i]);
+    });
+    $("wurf-text").textContent = wurf && !rollend
+      ? [...wurf].map((n, i) => (n === "-" ? "" : `${WUERFEL[i].name} ${n}`)).filter(Boolean).join(", ") : "";
+  }
+
+  function wuerfeln() {
+    if (rollUhren.length) return;
+    spiel().wurf = WUERFEL.map((_, i) => (i > 1 && farbeRaus(i - 2) ? "-" : zufallsAuge())).join("");
+    sichern();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { wuerfelZeichnen(); return; }
+    wuerfelZeichnen(true);
+    const start = performance.now();
+    rollUhren.push(setInterval(() => {
+      const t = performance.now() - start;
+      wuerfelEls.forEach((w, i) => {
+        if (t < 420 + i * 60) w.firstChild.innerHTML = augen(1 + Math.floor(Math.random() * 6));
+        else { w.firstChild.innerHTML = augen(spiel().wurf[i]); w.classList.remove("rollt"); }
+      });
+      if (t > 780) wuerfelZeichnen();
+    }, 65));
+  }
+
+  function allesZeichnen() {
+    aufbauen();
+    zeichnen();
+    wuerfelZeichnen();
+    optionenZeichnen();
+  }
+
+  /* ===== Hinweis, Nachfrage, Blätter ===== */
+  let hinweisUhr;
+  function hinweis(text) {
+    $("hinweis").textContent = text;
+    $("hinweis").classList.add("da");
+    clearTimeout(hinweisUhr);
+    hinweisUhr = setTimeout(() => $("hinweis").classList.remove("da"), 2400);
+  }
+
+  function fragen({ titel, text, ja, loeschen }, beiJa) {
+    const d = $("frage");
+    $("frage-titel").textContent = titel;
+    $("frage-text").textContent = text || "";
+    $("frage-text").hidden = !text;
+    d.classList.toggle("loeschen", !!loeschen);
+    $("frage-ja").textContent = ja;
+    $("frage-nein").textContent = "Abbrechen";
+    d.returnValue = "nein";
+    d.onclose = () => { if (d.returnValue === "ja") beiJa(); };
+    d.showModal();
+  }
+
+  document.querySelectorAll(".blatt").forEach(d => {
+    d.querySelector(".fertig").addEventListener("click", () => d.close());
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });      // Tippen daneben schließt
+  });
+
+  /* ===== Leiste ===== */
+  $("zurueck").addEventListener("click", () => {
+    const { getan, offen } = verlauf();
+    if (!getan.length) return;
+    offen.unshift(getan.pop());
+    merken(getan, offen);
+    zeichnen();
+  });
+
+  $("vor").addEventListener("click", () => {
+    const { getan, offen } = verlauf();
+    if (!offen.length) return;
+    const zug = offen.shift();
+    merken([...getan, zug], offen);
+    zeichnen(zug);
+  });
+
+  $("neu").addEventListener("click", () => {
+    const andere = daten.spieler.some(p => p.id !== daten.aktiv && (daten.mehrere || verlauf(p.id).getan.length));
+    fragen({
+      titel: andere ? "Neues Spiel für alle beginnen?" : "Neues Spiel beginnen?",
+      text: andere ? `Die Kreuze aller ${daten.spieler.length} Spieler werden gelöscht, nicht nur die von ${spielerName(daten.spieler.find(p => p.id === daten.aktiv))}.`
+                   : "Alle Kreuze und der Verlauf werden gelöscht.",
+      ja: "Neues Spiel", loeschen: true,
+    }, () => {
+      spiel().staende = {};
+      spiel().wurf = "";
+      sichtbar = false;
+      sichern();
+      zeichnen();
+    });
+  });
+
+  $("auge").addEventListener("click", () => {
+    if (sichtbar) { sichtbar = false; zeichnen(); return; }
+    fragen({
+      titel: mitspieler().length > 1 ? "Punkte aller Spieler wirklich anzeigen?" : "Punkte wirklich anzeigen?",
+      ja: "Anzeigen",
+    }, () => { sichtbar = true; zeichnen(); });
+  });
+
+  $("wuerfeln").addEventListener("click", wuerfeln);
+
+  /* ===== Optionen ===== */
+  /* Kleine Vorschau: Jede Zahl ist ein Balken in ihrer Farbe, so hoch wie ihr Wert. */
+  const vorschau = reihen => `<svg viewBox="0 0 108 57" aria-hidden="true">${reihen.map((reihe, r) =>
+    reihe.map(({ farbe, zahl }, i) => {
+      const h = 3 + (zahl - 2) * .9;
+      return `<rect class="${FARBEN[farbe].klasse}" x="${i * 10}" y="${(12 + r * 15 - h).toFixed(2)}" width="8" height="${h.toFixed(2)}" rx="1.500"/>`;
+    }).join("")).join("")}</svg>`;
+
+  const variantenKnoepfe = VARIANTEN.map((v, n) => {
+    const b = knopf("variante", vorschau(v.reihen) + `<span>${v.name}</span><span class="punkt">${icon("haken")}</span>`, () => {
+      if (daten.variante === n) return;
+      daten.variante = n;
+      sichtbar = false;
+      sichern();
+      allesZeichnen();
+    });
+    b.setAttribute("role", "radio");
+    $("varianten").append(b);
+    return b;
+  });
+
+  const imVollbild = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+
+  function optionenZeichnen() {
+    variantenKnoepfe.forEach((b, n) => b.setAttribute("aria-checked", n === daten.variante));
+    $("s-mehrere").setAttribute("aria-checked", daten.mehrere);
+    $("s-wuerfeln").setAttribute("aria-checked", daten.wuerfeln);
+    $("s-punkte").setAttribute("aria-checked", daten.punkteImmer);
+    $("s-vollbild").setAttribute("aria-checked", imVollbild());
+  }
+
+  $("zahnrad").addEventListener("click", () => { optionenZeichnen(); $("optionen").showModal(); });
+
+  for (const [id, feld] of [["s-mehrere", "mehrere"], ["s-wuerfeln", "wuerfeln"], ["s-punkte", "punkteImmer"]]) {
+    $(id).addEventListener("click", () => {
+      daten[feld] = !daten[feld];
+      if (feld === "punkteImmer") sichtbar = false;      // ausgeschaltet heißt sofort wieder verdeckt
+      sichern();
+      zeichnen();
+      wuerfelZeichnen();
+      optionenZeichnen();
+    });
+  }
+
+  /* Vollbild gibt es nur, wenn der Browser es erlaubt. Android dreht dabei ins Querformat. */
+  const seite = document.documentElement;
+  const vollbildAn = seite.requestFullscreen || seite.webkitRequestFullscreen;
+  const vollbildAus = document.exitFullscreen || document.webkitExitFullscreen;
+  if (vollbildAn && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+    $("s-vollbild").hidden = false;
+    $("s-vollbild").addEventListener("click", async () => {
+      $("optionen").close();
+      try {
+        if (imVollbild()) {
+          await vollbildAus.call(document);
+        } else {
+          await vollbildAn.call(seite, { navigationUI: "hide" });
+          await screen.orientation.lock("landscape");
+        }
+      } catch { /* Drehen nicht erlaubt, zum Beispiel am Computer */ }
+    });
+  }
+
+  /* ===== Als App installieren =====
+     Bietet der Browser einen eigenen Installationsdialog an (Chrome, Edge, Samsung
+     Internet), öffnet der Knopf ihn direkt. Sonst erscheinen die Schritte passend zu
+     Gerät und Browser. In der installierten App gibt es den Knopf nicht. */
+  const istApp = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches ||
+    (matchMedia("(display-mode: fullscreen)").matches && !imVollbild());
+
+  function installAnleitung() {
+    const ua = navigator.userAgent;
+    const hat = muster => muster.test(ua);
+    const safari = Number((/Version\/(\d+).*Safari/.exec(ua) || [])[1]) || 0;
+    const iPad = hat(/iPad/) || (hat(/Macintosh/) && navigator.maxTouchPoints > 1);
+    const leererStart = "Die App beginnt mit einem leeren Block. Ein laufendes Spiel bleibt hier im Browser.";
+
+    if (iPad || hat(/iPhone|iPod/)) {
+      const geraet = iPad ? "iPad" : "iPhone";
+      const webApp = safari >= 26 || !safari
+        ? ["haken", "Lass „Als Web-App öffnen“ eingeschaltet und tippe auf „Hinzufügen“."]
+        : ["haken", "Tippe auf „Hinzufügen“."];
+      const fremd = hat(/CriOS/) ? "Chrome" : hat(/FxiOS/) ? "Firefox" : hat(/EdgiOS/) ? "Edge" : "";
+      if (fremd) return { titel: `${geraet} mit ${fremd}`, schritte: [
+        ["teilen", fremd === "Chrome" ? "Tippe in der Adressleiste auf das Teilen-Symbol." : "Tippe auf das Teilen-Symbol. Eventuell steckt es im Menü."],
+        ["dazu", "Scrolle nach unten und tippe auf „Zum Home-Bildschirm“."],
+        webApp,
+      ], hinweis: leererStart };
+      if (!safari) return { titel: `${geraet}`, schritte: [
+        ["kompass", "Öffne diese Seite in Safari. In dieser App lässt sie sich nicht installieren."],
+        ["zahnrad", "Tippe dort wieder auf das Zahnrad und auf „als App installieren“."],
+      ], hinweis: "" };
+      if (iPad) return { titel: "iPad mit Safari", schritte: [
+        ["teilen", "Tippe oben rechts auf das Teilen-Symbol."],
+        ["dazu", safari >= 26 ? "Tippe auf „Mehr anzeigen“ und dann auf „Zum Home-Bildschirm“." : "Tippe auf „Zum Home-Bildschirm“."],
+        webApp,
+      ], hinweis: leererStart };
+      if (safari >= 26) return { titel: "iPhone mit Safari", schritte: [
+        ["punkte", "Tippe in der Leiste von Safari auf die drei Punkte."],
+        ["teilen", "Tippe auf „Teilen“. Siehst du das Symbol schon in der Leiste, tippe direkt darauf."],
+        ["dazu", "Scrolle nach unten und tippe auf „Zu Home-Bildschirm hinzufügen“."],
+        webApp,
+      ], hinweis: leererStart };
+      return { titel: "iPhone mit Safari", schritte: [
+        ["teilen", "Tippe in der Leiste von Safari auf das Teilen-Symbol."],
+        ["dazu", "Scrolle nach unten und tippe auf „Zum Home-Bildschirm“."],
+        webApp,
+      ], hinweis: leererStart };
+    }
+
+    if (hat(/Android/)) {
+      if (hat(/; wv\)/)) return { titel: "Android", schritte: [
+        ["kompass", "Öffne diese Seite in Chrome. In dieser App lässt sie sich nicht installieren."],
+        ["zahnrad", "Tippe dort wieder auf das Zahnrad und auf „als App installieren“."],
+      ], hinweis: "" };
+      if (hat(/SamsungBrowser/)) return { titel: "Android mit Samsung Internet", schritte: [
+        ["griff", "Tippe unten rechts auf die drei Striche."],
+        ["dazu", "Tippe auf „Seite hinzufügen zu“ und dann auf „Startbildschirm“."],
+        ["haken", "Tippe auf „Hinzufügen“."],
+      ], hinweis: "" };
+      if (hat(/Firefox/)) return { titel: "Android mit Firefox", schritte: [
+        ["punkte-hoch", "Tippe auf die drei Punkte."],
+        ["dazu", "Tippe auf „Installieren“ oder „Zum Startbildschirm hinzufügen“."],
+        ["haken", "Bestätige mit „Hinzufügen“."],
+      ], hinweis: "" };
+      const chrome = !hat(/EdgA|OPR|YaBrowser|DuckDuckGo/);
+      return { titel: chrome ? "Android mit Chrome" : "Android", schritte: [
+        ["punkte-hoch", chrome ? "Tippe neben der Adressleiste auf die drei Punkte." : "Öffne das Menü des Browsers."],
+        ["dazu", "Tippe auf „Installieren und Verknüpfung erstellen“. Manchmal heißt es „Zum Startbildschirm hinzufügen“."],
+        ["haken", "Tippe auf „Installieren“."],
+      ], hinweis: "" };
+    }
+
+    const mac = hat(/Macintosh/);
+    if (hat(/Firefox/)) return hat(/Windows/)
+      ? { titel: "Windows mit Firefox", schritte: [
+          ["installieren", "Klicke rechts in der Adressleiste auf „Tab zur Taskleiste hinzufügen“."],
+        ], hinweis: "Fehlt das Symbol, öffne die Seite in Edge oder Chrome." }
+      : { titel: "Firefox", schritte: [
+          ["kompass", `Öffne diese Seite in ${mac ? "Safari, Chrome oder Edge" : "Chrome"}. Firefox bietet das Installieren hier meist nicht an.`],
+        ], hinweis: "" };
+    if (mac && safari) return safari >= 17
+      ? { titel: "Mac mit Safari", schritte: [
+          ["dazu", "Klicke oben in der Menüleiste auf „Ablage“ und dann auf „Zum Dock hinzufügen“."],
+          ["haken", "Klicke auf „Hinzufügen“."],
+        ], hinweis: leererStart }
+      : { titel: "Mac mit Safari", schritte: [
+          ["kompass", "Öffne diese Seite in Chrome oder Edge. Safari kann das erst ab macOS 14."],
+        ], hinweis: "" };
+    if (hat(/Edg\//)) return { titel: "Computer mit Edge", schritte: [
+      ["punkte", "Klicke oben rechts auf die drei Punkte."],
+      ["dazu", "Klicke auf „Weitere Tools“, dann auf „Apps“ und auf „Diese Seite als App installieren“."],
+      ["haken", "Klicke auf „Installieren“."],
+    ], hinweis: "" };
+    return { titel: "Computer mit Chrome", schritte: [
+      ["punkte-hoch", "Klicke oben rechts auf die drei Punkte."],
+      ["dazu", "Klicke auf „Streamen, speichern und teilen“ und dann auf „Seite als App installieren“."],
+      ["haken", "Klicke auf „Installieren“."],
+    ], hinweis: "" };
+  }
+
+  let angebot = null;                      // Installationsdialog des Browsers, falls es ihn gibt
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); angebot = e; });
+  window.addEventListener("appinstalled", () => {
+    angebot = null;
+    $("s-installieren").hidden = true;
+    if ($("anleitung").open) $("anleitung").close();
+  });
+
+  $("s-installieren").hidden = istApp;
+  $("s-installieren").addEventListener("click", () => {
+    if (angebot) { const a = angebot; angebot = null; a.prompt(); return; }
+    const { titel, schritte, hinweis } = installAnleitung();
+    $("anleitung-titel").textContent = titel;
+    $("schritte").replaceChildren(...schritte.map(([bild, text]) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span></span><i class="bild">${icon(bild)}</i>`;
+      li.firstChild.textContent = text;
+      return li;
+    }));
+    $("anleitung-hinweis").textContent = hinweis;
+    $("anleitung-hinweis").hidden = !hinweis;
+    $("anleitung").showModal();
+  });
+
+  /* ===== Spieler ===== */
+  function spielerListeZeichnen() {
+    $("spielerliste").replaceChildren(...daten.spieler.map((p, n) => {
+      const li = document.createElement("li");
+      li.className = "zeile spieler";
+      li.dataset.id = p.id;
+
+      const weg = knopf("weg-knopf", icon("minus"), () => entfernen(p));
+      weg.setAttribute("aria-label", `${spielerName(p)} entfernen`);
+      weg.setAttribute("aria-disabled", daten.spieler.length < 2);
+
+      const eingabe = document.createElement("input");
+      Object.assign(eingabe, { type: "text", value: p.name, maxLength: 20, placeholder: String(n + 1), autocomplete: "off", enterKeyHint: "done", spellcheck: false });
+      eingabe.setAttribute("autocapitalize", "words");
+      eingabe.setAttribute("aria-label", `Name von Spieler ${n + 1}`);
+      eingabe.addEventListener("input", () => { p.name = eingabe.value; sichern(); tabsZeichnen(); });
+      eingabe.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) eingabe.blur(); });
+
+      const griff = knopf("griff", icon("griff"), () => {});
+      griff.setAttribute("aria-label", `${spielerName(p)} verschieben, Pfeiltasten hoch und runter`);
+      griff.addEventListener("pointerdown", e => verschieben(e, li, griff));
+      griff.addEventListener("keydown", e => {
+        const nach = { ArrowUp: n - 1, ArrowDown: n + 1 }[e.key];
+        if (nach === undefined || !daten.spieler[nach]) return;
+        e.preventDefault();
+        daten.spieler.splice(nach, 0, ...daten.spieler.splice(n, 1));
+        reihenfolgeFertig();
+        $("spielerliste").children[nach].querySelector(".griff").focus();
+      });
+
+      li.append(weg, eingabe, griff);
+      return li;
+    }));
+    const voll = daten.spieler.length >= MAX_SPIELER;
+    $("spieler-dazu").setAttribute("aria-disabled", voll);
+    $("spieler-neu").setAttribute("aria-disabled", voll);
+  }
+
+  function reihenfolgeFertig() {
+    sichern();
+    tabsZeichnen();
+    spielerListeZeichnen();
+  }
+
+  /* Ziehen am Griff: Es wandern die Nachbarn, die gezogene Zeile selbst bleibt im
+     Dokument stehen, sonst würde der Browser das Ziehen abbrechen. */
+  function verschieben(e, li, griff) {
+    e.preventDefault();
+    griff.setPointerCapture(e.pointerId);
+    li.classList.add("zieht");
+    let y = e.clientY;
+    const bewegen = ev => {
+      let weg = ev.clientY - y;
+      const vorher = li.previousElementSibling, danach = li.nextElementSibling;
+      if (danach && weg > danach.offsetHeight / 2) { li.before(danach); y += danach.offsetHeight; }
+      else if (vorher && weg < -vorher.offsetHeight / 2) { li.after(vorher); y -= vorher.offsetHeight; }
+      weg = ev.clientY - y;
+      li.style.transform = `translateY(${weg}px)`;
+    };
+    const ende = () => {
+      griff.removeEventListener("pointermove", bewegen);
+      const ids = [...$("spielerliste").children].map(z => z.dataset.id);
+      daten.spieler.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+      reihenfolgeFertig();
+    };
+    griff.addEventListener("pointermove", bewegen);
+    griff.addEventListener("lostpointercapture", ende, { once: true });
+  }
+
+  function hinzufuegen() {
+    if (daten.spieler.length >= MAX_SPIELER) return;
+    const id = String(Math.max(...daten.spieler.map(p => Number(p.id))) + 1);
+    daten.spieler.push({ id, name: "" });
+    sichern();
+    tabsZeichnen();
+    spielerListeZeichnen();
+    if (!$("spielerblatt").open) $("spielerblatt").showModal();
+    $("spielerliste").lastElementChild.querySelector("input").focus();
+  }
+
+  function entfernen(p) {
+    if (daten.spieler.length < 2) return;
+    const loeschen = () => {
+      const n = daten.spieler.indexOf(p);
+      daten.spieler.splice(n, 1);
+      for (const s of daten.spiele) delete s.staende[p.id];
+      if (daten.aktiv === p.id) daten.aktiv = daten.spieler[Math.min(n, daten.spieler.length - 1)].id;
+      sichern();
+      zeichnen();
+      spielerListeZeichnen();
+    };
+    const hatKreuze = daten.spiele.some(s => (s.staende[p.id] || ".") !== ".");
+    if (!hatKreuze) { loeschen(); return; }
+    fragen({ titel: `${spielerName(p)} entfernen?`, text: "Die Kreuze gehen dabei verloren.", ja: "Entfernen", loeschen: true }, loeschen);
+  }
+
+  $("spieler-neu").addEventListener("click", hinzufuegen);
+  $("spieler-dazu").addEventListener("click", hinzufuegen);
+  $("spieler-bearbeiten").addEventListener("click", () => { spielerListeZeichnen(); $("spielerblatt").showModal(); });
+
+  /* ===== Homescreen-App auf iPhone und iPad: Lage nach dem Drehen =====
+     Nach dem Drehen lässt iOS die ganze Seite manchmal um die Höhe der Statusleiste
+     verschoben stehen (https://bugs.webkit.org/show_bug.cgi?id=322083). Die Seite
+     selbst scrollt nie, eine Scrollposition ungleich 0 verrät also den Fehler. Dann
+     wird sie zurückgesetzt, und wenn das nicht reicht, stößt ein kurzes Umschreiben
+     der Viewport-Angabe eine neue Berechnung an. */
+  if (navigator.standalone === true) {
+    seite.classList.add("ios-app");
+    const angabe = document.querySelector("meta[name=viewport]");
+    const normal = angabe.content;
+    const sicht = window.visualViewport;
+    let uhren = [], versuche = 0, schreibt = false;
+
+    const verschoben = () =>
+      Math.abs(window.scrollY) >= 1 || Math.abs(sicht?.pageTop || 0) >= 1 ||
+      Math.abs(seite.clientHeight - window.innerHeight) >= 1;
+
+    const gesperrt = () =>
+      schreibt || document.hidden || document.activeElement?.tagName === "INPUT" ||   // Tastatur offen
+      (sicht && Math.abs(sicht.scale - 1) > .01);                                      // hineingezoomt
+
+    const zurueckscrollen = () => {
+      if (gesperrt()) return;
+      seite.style.height = "calc(100% + 2px)";                          // sonst ignoriert der Browser den Befehl
+      window.scrollTo(0, 2);
+      window.scrollTo(0, 0);
+      seite.style.height = "";
+    };
+
+    const richten = () => {
+      if (gesperrt() || !verschoben()) return;
+      zurueckscrollen();
+      if (versuche >= 4) return;
+      versuche++;
+      schreibt = true;
+      setTimeout(() => {
+        if (!verschoben()) { schreibt = false; return; }
+        angabe.content = normal.replace("viewport-fit=cover", "viewport-fit=auto");
+        setTimeout(() => { angabe.content = normal; schreibt = false; }, 60);
+      }, 80);
+    };
+
+    /* iOS braucht nach dem Drehen bis zu einer Sekunde, darum mehrmals nachsehen. */
+    const nachsehen = () => {
+      uhren.forEach(clearTimeout);
+      uhren = [50, 250, 500, 800, 1200, 1800, 2600].map(ms => setTimeout(richten, ms));
+    };
+    const vonVorn = () => { versuche = 0; nachsehen(); };
+
+    window.addEventListener("orientationchange", () => { vonVorn(); setTimeout(zurueckscrollen, 900); });
+    window.addEventListener("pageshow", vonVorn);
+    document.addEventListener("visibilitychange", vonVorn);
+    document.addEventListener("focusout", vonVorn);
+    window.addEventListener("resize", nachsehen);
+    window.addEventListener("scroll", nachsehen);
+  }
+
+  laden();
+  allesZeichnen();
+  spielerListeZeichnen();
+})();
+</script>
+</body>
+</html>
