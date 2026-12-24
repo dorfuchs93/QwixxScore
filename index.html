@@ -5,8 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>QwixxScore</title>
 <meta name="description" content="Digitaler Spielblock mit vier Farbreihen, Fehlwürfen und automatischer Punkteabrechnung.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff">
+<script>
+/* Hell oder dunkel schon vor dem ersten Zeichnen festlegen, damit nichts aufblitzt.
+   modus: "hell", "dunkel" oder "system" (folgt der Einstellung des Geräts) */
+const farbmodus = modus => {
+  const dunkel = modus === "dunkel" || (modus !== "hell" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dunkel", dunkel);
+  document.querySelector("meta[name=theme-color]").content = dunkel ? "#000000" : "#ffffff";
+};
+try { farbmodus(JSON.parse(localStorage.getItem("qwixxscore")).modus); } catch { farbmodus("system"); }
+</script>
 <!-- Damit der Block vom Home-Bildschirm aus ohne Browserleisten startet -->
 <meta name="application-name" content="QwixxScore">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,17 +28,19 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3CclipPath id='c'%3E%3Crect width='100' height='100' rx='20'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect x='0' y='0' width='50' height='50' fill='%23ffdedb'/%3E%3Cpath fill='%23d70015' d='M16 39.8H35.7V35.2H23.7V35.2L29.5 30.1C33.4 26.8 35.6 24.2 35.6 20.4C35.6 15.2 31.5 11.8 25.9 11.8C19.8 11.8 15.9 15.7 15.9 21.7H21.1C21.1 18.4 22.9 16.3 25.9 16.3C28.6 16.3 30.3 18.1 30.3 20.7C30.3 23.3 28.5 24.8 26.1 27L16 35.6Z'/%3E%3Crect x='50' y='0' width='50' height='50' fill='%23fff0b3'/%3E%3Cpath fill='%237a5600' d='M64.4 39.8H84.1V35.2H72.1V35.2L77.9 30.1C81.8 26.8 84 24.2 84 20.4C84 15.2 79.9 11.8 74.3 11.8C68.2 11.8 64.3 15.7 64.3 21.7H69.5C69.5 18.4 71.3 16.3 74.3 16.3C77 16.3 78.7 18.1 78.7 20.7C78.7 23.3 76.9 24.8 74.5 27L64.4 35.6Z'/%3E%3Crect x='0' y='50' width='50' height='50' fill='%23d3f2da'/%3E%3Cpath fill='%231c7a33' d='M20.4 60.6H15.2L8.4 65V70L14.9 65.9H14.9V88.2H20.4ZM23.5 88.2H43.2V83.6H31.1V83.6L37 78.5C40.8 75.2 43.1 72.6 43.1 68.8C43.1 63.6 39 60.2 33.3 60.2C27.2 60.2 23.3 64.1 23.3 70.1H28.6C28.6 66.8 30.4 64.7 33.3 64.7C36 64.7 37.8 66.5 37.8 69.1C37.8 71.7 36 73.2 33.6 75.4L23.5 84Z'/%3E%3Crect x='50' y='50' width='50' height='50' fill='%23d1e6ff'/%3E%3Cpath fill='%230055d4' d='M68.8 60.6H63.6L56.8 65V70L63.3 65.9H63.3V88.2H68.8ZM71.9 88.2H91.6V83.6H79.5V83.6L85.4 78.5C89.2 75.2 91.5 72.6 91.5 68.8C91.5 63.6 87.4 60.2 81.7 60.2C75.6 60.2 71.7 64.1 71.7 70.1H77C77 66.8 78.8 64.7 81.7 64.7C84.4 64.7 86.2 66.5 86.2 69.1C86.2 71.7 84.4 73.2 82 75.4L71.9 84Z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
-/* ---------- Farben: hell und dunkel nach Systemeinstellung ---------- */
+/* ---------- Farben: hell und dunkel, die Klasse setzt farbmodus() ---------- */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   --grund: #ffffff;                       /* Hintergrund */
   --karte: #f2f2f7;                       /* Auswertung, Werkzeuge */
   --erhoben: #ffffff;                     /* Ergebnisfeld */
+  --daumen: #ffffff;                      /* gewählter Teil in Tabs und Umschaltern */
   --text: #000000;
   --matt: rgb(60 60 67 / .34);            /* Zahlen, die nicht mehr gehen */
   --flaeche: rgb(118 118 128 / .09);      /* Felder, die nicht mehr gehen */
+  --rand-matt: rgb(118 118 128 / .55);    /* gewürfelt, aber nicht ankreuzbar */
   --neutral: #6c6c70;
   --neutral-zart: rgb(118 118 128 / .15);
   --neutral-voll: #8e8e93;
@@ -58,29 +69,30 @@
 .gruen { --voll: #28a745; --zart: #d3f2da; --zahl: #1c7a33; --stift: #ffffff; }
 .blau  { --voll: #007aff; --zart: #d1e6ff; --zahl: #0055d4; --stift: #ffffff; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --grund: #000000;
-    --karte: #1c1c1e;
-    --erhoben: #3a3a3c;
-    --text: #ffffff;
-    --matt: rgb(235 235 245 / .32);
-    --flaeche: rgb(118 118 128 / .17);
-    --neutral: #aeaeb2;
-    --neutral-zart: rgb(118 118 128 / .32);
-    --neutral-voll: #7c7c80;
-    --akzent: #0a84ff;
-    --warnung: #ff453a;
-    --blatt: #1c1c1e;
-    --zelle: #2c2c2e;
-    --trenner: rgb(84 84 88 / .6);
-    --schleier: rgb(0 0 0 / .55);
-  }
-  .rot   { --voll: #ff453a; --zart: #4d1a17; --zahl: #ff8a82; }
-  .gelb  { --voll: #ffd60a; --zart: #473b05; --zahl: #ffdf47; }
-  .gruen { --voll: #2bb24c; --zart: #113d1d; --zahl: #5be07f; }
-  .blau  { --voll: #0a84ff; --zart: #08305c; --zahl: #6cb5ff; }
+:root.dunkel {
+  color-scheme: dark;
+  --grund: #000000;
+  --karte: #1c1c1e;
+  --erhoben: #3a3a3c;
+  --daumen: #6b6b70;
+  --text: #ffffff;
+  --matt: rgb(235 235 245 / .32);
+  --flaeche: rgb(118 118 128 / .17);
+  --rand-matt: rgb(174 174 178 / .5);
+  --neutral: #aeaeb2;
+  --neutral-zart: rgb(118 118 128 / .32);
+  --neutral-voll: #7c7c80;
+  --akzent: #0a84ff;
+  --warnung: #ff453a;
+  --blatt: #1c1c1e;
+  --zelle: #2c2c2e;
+  --trenner: rgb(84 84 88 / .6);
+  --schleier: rgb(0 0 0 / .55);
 }
+.dunkel .rot   { --voll: #ff453a; --zart: #4d1a17; --zahl: #ff8a82; }
+.dunkel .gelb  { --voll: #ffd60a; --zart: #473b05; --zahl: #ffdf47; }
+.dunkel .gruen { --voll: #2bb24c; --zart: #113d1d; --zahl: #5be07f; }
+.dunkel .blau  { --voll: #0a84ff; --zart: #08305c; --zahl: #6cb5ff; }
 
 .weiss { --voll: #ffffff; --stift: #1c1c1e; }
 
@@ -171,7 +183,7 @@ svg { display: block; }
   background: var(--zart);
   color: var(--zahl);
   font-weight: 600; font-size: calc(var(--s) * .43); line-height: 1;
-  transition: background-color .18s, color .18s, transform .12s;
+  transition: background-color .18s, color .18s, box-shadow .25s, transform .12s;
 }
 .feld:not([aria-disabled="true"]):active { transform: scale(.93); }
 
@@ -203,6 +215,14 @@ svg { display: block; }
 .an .kreuz { visibility: visible; }
 .neu .kreuz { animation: erscheinen .18s ease-out; }
 @keyframes erscheinen { from { opacity: 0; transform: scale(.6); } }
+
+/* aus dem Wurf ableitbar: ankreuzbare Felder leuchten, die übrigen nur ein grauer Rand */
+.feld.wurf-ja {
+  z-index: 2;
+  box-shadow: 0 0 0 calc(2px + var(--s) * .02) var(--leuchten, var(--voll)), 0 0 calc(var(--s) * .28) calc(var(--s) * .07) var(--leuchten, var(--voll));
+}
+.feld.wurf-nein { box-shadow: 0 0 0 2px var(--rand-matt); }
+.feld.wartet.wurf-nein { box-shadow: inset 0 0 0 1.5px var(--zart), 0 0 0 2px var(--rand-matt); }
 
 /* Schloss: rund, damit es sich von den Zahlen abhebt */
 .schloss { border-radius: 50%; width: var(--s); height: var(--s); place-self: center; }
@@ -240,7 +260,7 @@ svg { display: block; }
 .tab:has(b) { font-size: calc(var(--t) * .29); line-height: 1.15; }
 .tab:has(b) .icon { width: 1.1em; height: 1.1em; }
 .tab b { font-weight: 700; font-size: 1.36em; line-height: 1.05; }
-.tab[aria-selected="true"] { background: var(--erhoben); font-weight: 600; box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
+.tab[aria-selected="true"] { background: var(--daumen); font-weight: 600; box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
 .tab:not([aria-selected="true"]):active { opacity: .5; }
 
 /* ---------- Würfel ---------- */
@@ -474,7 +494,7 @@ dialog::backdrop { background: var(--schleier); }
 
 .liste { list-style: none; padding: 0; background: var(--zelle); border-radius: 20px; overflow: hidden; }
 .zeile {
-  width: 100%; min-height: 54px; padding: 7px 14px;
+  width: 100%; min-height: 50px; padding: 6px 14px;
   display: flex; align-items: center; gap: 12px; position: relative;
 }
 .zeile + .zeile::before { content: ""; position: absolute; top: 0; left: 58px; right: 14px; height: 1px; background: var(--trenner); }
@@ -482,7 +502,6 @@ dialog::backdrop { background: var(--schleier); }
 #optionen .zeile { gap: 10px; padding-inline: 12px; }
 #optionen .zeile + .zeile::before { left: 54px; right: 12px; }
 .wort { font-size: 17px; line-height: 1.2; text-align: left; }
-@media (max-width: 345px) { .wort { font-size: 15px; } }
 .marke {
   flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--m); color: #fff;
   display: grid; place-items: center;
@@ -514,6 +533,29 @@ dialog::backdrop { background: var(--schleier); }
 }
 .punkt .icon { width: 15px; height: 15px; stroke-width: 3.2; }
 .variante[aria-checked="true"] .punkt { background: var(--akzent); color: #fff; box-shadow: none; }
+
+/* Unterpunkte, die zu „digitale Würfel“ gehören */
+#optionen .unter { padding-left: 30px; }
+#optionen .unter::before { left: 66px; }
+.unter .marke { width: 26px; height: 26px; border-radius: 7px; }
+.unter .marke .icon { width: 17px; height: 17px; }
+.unter .wort { font-size: 16px; }
+.geraet { margin-top: 14px; }
+.liste:not(:has(> :not([hidden]))) { display: none; }
+
+/* hell, dunkel, System: gleiche Form wie die Spieler-Tabs */
+.modus {
+  display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 2px; padding: 3px; margin-bottom: 14px;
+  background: var(--neutral-zart); border-radius: 999px;
+}
+.modus button {
+  height: 36px; border-radius: 999px; font-size: 15px; font-weight: 500; line-height: 1;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: background-color .15s;
+}
+.modus .icon { flex: none; width: 21px; height: 21px; }
+.modus [aria-checked="true"] { background: var(--daumen); font-weight: 600; box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
+.modus button:not([aria-checked="true"]):active { opacity: .5; }
 
 /* Anleitung zum Installieren */
 .weiter { flex: none; margin-left: auto; width: 18px; height: 18px; color: var(--matt); stroke-width: 2.6; }
@@ -564,6 +606,10 @@ dialog::backdrop { background: var(--schleier); }
 .dazu:active { opacity: .5; }
 .dazu[aria-disabled="true"] { opacity: .35; }
 
+@media (max-height: 700px) { #optionen .zeile { min-height: 46px; } .blatt-kopf { margin-bottom: 10px; } }
+
+@media (max-width: 345px) { .wort { font-size: 15px; } #optionen .unter { padding-left: 20px; } #optionen .unter::before { left: 56px; } .unter .wort { font-size: 14px; } }
+
 /* sehr niedrige Displays */
 @media (max-height: 520px) {
   .blatt-kopf { margin-bottom: 8px; }
@@ -573,7 +619,10 @@ dialog::backdrop { background: var(--schleier); }
 /* Handy quer: Varianten und Schalter nebeneinander */
 @media (max-height: 460px) and (min-width: 540px) {
   #optionen { width: min(660px, calc(100vw - 24px)); }
-  .optionen-inhalt { display: grid; grid-template-columns: 1fr 1.05fr; gap: 16px; align-items: center; }
+  .optionen-inhalt { display: grid; grid-template-columns: 1fr 1.05fr; grid-template-rows: auto 1fr; gap: 12px 16px; align-items: start; }
+  .optionen-inhalt > :nth-child(2) { grid-area: 1 / 2 / 3 / 3; }
+  .geraet { margin: 0; }
+  .unter .wort { font-size: 15px; }
   .varianten { gap: 8px; }
   .variante { font-size: 14px; }
   .wort { font-size: 16px; line-height: 1.15; }
@@ -582,7 +631,9 @@ dialog::backdrop { background: var(--schleier); }
   .schritte li { min-height: 48px; padding-block: 5px; }
   .schritte .bild { width: 36px; height: 36px; }
   .fussnote { margin-top: 9px; }
-  .varianten { margin: 0; }
+  .modus { margin: 0; }
+  .modus button { height: 34px; }
+  .modus .icon { width: 20px; height: 20px; }
   .blatt-kopf { margin-bottom: 10px; }
 }
 
@@ -615,6 +666,10 @@ dialog::backdrop { background: var(--schleier); }
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.700"/><path d="M4.800 20c.400-4 3.300-6 7.200-6s6.800 2 7.200 6"/></symbol>
   <symbol id="i-personen" viewBox="0 0 24 24"><circle cx="9" cy="8.300" r="3.300"/><path d="M2.800 19.500c.300-3.600 2.800-5.400 6.200-5.400s5.900 1.800 6.200 5.400M15.600 5.200a3.300 3.300 0 0 1 0 6.200M18 14.700c1.900.700 3.100 2.300 3.300 4.800"/></symbol>
   <symbol id="i-wuerfel" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><g fill="currentColor" stroke="none"><circle cx="8.300" cy="8.300" r="1.500"/><circle cx="15.700" cy="8.300" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="8.300" cy="15.700" r="1.500"/><circle cx="15.700" cy="15.700" r="1.500"/></g></symbol>
+  <symbol id="i-markieren" viewBox="0 0 24 24"><rect x="7.500" y="7.500" width="9" height="9" rx="2.600"/><path d="M12 1.800v2.400M12 19.800v2.400M1.800 12h2.400M19.800 12h2.400M4.300 4.300l1.600 1.600M18.100 18.100l1.600 1.600M19.700 4.300l-1.600 1.600M5.900 18.100l-1.600 1.600"/></symbol>
+  <symbol id="i-hell" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.200M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.500 1.500M17.200 17.200l1.500 1.500M18.700 5.300l-1.500 1.500M6.800 17.200l-1.500 1.500"/></symbol>
+  <symbol id="i-dunkel" viewBox="0 0 24 24"><path d="M20.300 14.200A8.500 8.500 0 0 1 9.800 3.700a8.500 8.500 0 1 0 10.500 10.500z"/></symbol>
+  <symbol id="i-system" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></symbol>
   <symbol id="i-installieren" viewBox="0 0 24 24"><path d="M8 9H6.500A2.500 2.500 0 0 0 4 11.500v7A2.500 2.500 0 0 0 6.500 21h11a2.500 2.500 0 0 0 2.500-2.500v-7A2.500 2.500 0 0 0 17.500 9H16M12 2.500V15M8.200 11.200L12 15l3.800-3.800"/></symbol>
   <symbol id="i-teilen" viewBox="0 0 24 24"><path d="M8 9H6.500A2.500 2.500 0 0 0 4 11.500v7A2.500 2.500 0 0 0 6.500 21h11a2.500 2.500 0 0 0 2.500-2.500v-7A2.500 2.500 0 0 0 17.500 9H16M12 15V2.500M8.200 6.300L12 2.500l3.800 3.800"/></symbol>
   <symbol id="i-dazu" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><path d="M12 8v8M8 12h8"/></symbol>
@@ -680,7 +735,14 @@ dialog::backdrop { background: var(--schleier); }
     <button class="fertig" type="button" aria-label="Fertig" title="Fertig"><svg class="icon"><use href="#i-haken"/></svg></button>
   </div>
   <div class="optionen-inhalt">
-    <div class="varianten" id="varianten" role="radiogroup" aria-label="Spielvariante"></div>
+    <div>
+      <div class="varianten" id="varianten" role="radiogroup" aria-label="Spielvariante"></div>
+      <div class="modus" id="modus" role="radiogroup" aria-label="Darstellung">
+        <button type="button" role="radio" data-modus="hell" aria-label="hell" title="hell"><svg class="icon"><use href="#i-hell"/></svg></button>
+        <button type="button" role="radio" data-modus="dunkel" aria-label="dunkel" title="dunkel"><svg class="icon"><use href="#i-dunkel"/></svg></button>
+        <button type="button" role="radio" data-modus="system"><svg class="icon"><use href="#i-system"/></svg>System</button>
+      </div>
+    </div>
     <div class="liste">
       <button class="zeile" id="s-mehrere" type="button" role="switch">
         <span class="marke" style="--m:#5856d6"><svg class="icon"><use href="#i-personen"/></svg></span><span class="wort">mehrere Spieler</span><span class="schalter"></span>
@@ -688,9 +750,17 @@ dialog::backdrop { background: var(--schleier); }
       <button class="zeile" id="s-wuerfeln" type="button" role="switch">
         <span class="marke" style="--m:#ff9500"><svg class="icon"><use href="#i-wuerfel"/></svg></span><span class="wort">digitale Würfel</span><span class="schalter"></span>
       </button>
+      <button class="zeile unter" id="s-raus" type="button" role="switch">
+        <span class="marke" style="--m:#ff9500"><svg class="icon"><use href="#i-zu"/></svg></span><span class="wort">gesperrte Würfel entfernen</span><span class="schalter"></span>
+      </button>
+      <button class="zeile unter" id="s-markieren" type="button" role="switch">
+        <span class="marke" style="--m:#ff9500"><svg class="icon"><use href="#i-markieren"/></svg></span><span class="wort">mögliche Felder markieren</span><span class="schalter"></span>
+      </button>
       <button class="zeile" id="s-punkte" type="button" role="switch">
         <span class="marke" style="--m:#007aff"><svg class="icon"><use href="#i-auge"/></svg></span><span class="wort">Punkte immer anzeigen</span><span class="schalter"></span>
       </button>
+    </div>
+    <div class="liste geraet">
       <button class="zeile" id="s-vollbild" type="button" role="switch" hidden>
         <span class="marke" style="--m:#8e8e93"><svg class="icon"><use href="#i-vollbild"/></svg></span><span class="wort">Vollbild</span><span class="schalter"></span>
       </button>
@@ -795,7 +865,8 @@ dialog::backdrop { background: var(--schleier); }
   const zuegeAus = text => text.match(/../g) || [];
 
   const standard = () => ({
-    variante: 0, mehrere: false, wuerfeln: false, punkteImmer: false,
+    variante: 0, mehrere: false, wuerfeln: false, punkteImmer: false, modus: "system",
+    wuerfelRaus: true, markieren: false,       // gelten nur mit digitalen Würfeln
     spieler: [{ id: "1", name: "" }], aktiv: "1",
     spiele: VARIANTEN.map(() => ({ wurf: "", staende: {} })),
   });
@@ -939,6 +1010,9 @@ dialog::backdrop { background: var(--schleier); }
       d.mehrere = q.mehrere === true;
       d.wuerfeln = q.wuerfeln === true;
       d.punkteImmer = q.punkteImmer === true;
+      d.wuerfelRaus = q.wuerfelRaus !== false;
+      d.markieren = q.markieren === true;
+      if (q.modus === "hell" || q.modus === "dunkel") d.modus = q.modus;
       d.spiele.forEach((s, v) => {
         const g = q.spiele[v] || {};
         if (/^[1-6]{2}[1-6-]{4}$/.test(g.wurf)) s.wurf = g.wurf;
@@ -1027,9 +1101,11 @@ dialog::backdrop { background: var(--schleier); }
       felder[ri].zahlen.forEach((b, i) => {
         const { farbe, zahl } = reihen[ri][i];
         const z = feldZustand(r, i);
-        b.className = `feld ${FARBEN[farbe].klasse} ${z}` + (neuerZug === code(ri, i) ? " neu" : "");
+        const imWurf = ausWurf(farbe, zahl);
+        b.className = `feld ${FARBEN[farbe].klasse} ${z}` + (neuerZug === code(ri, i) ? " neu" : "") +
+          (imWurf ? (z === "frei" ? " wurf-ja" : " wurf-nein") : "");
         b.setAttribute("aria-disabled", z !== "frei");
-        b.setAttribute("aria-label", `${FARBEN[farbe].name} ${zahl}, ${TEXT[z]}`);
+        b.setAttribute("aria-label", `${FARBEN[farbe].name} ${zahl}, ${TEXT[z]}` + (imWurf ? (z === "frei" ? ", mit diesem Wurf möglich" : ", gewürfelt") : ""));
         if (i === LETZTE) b.querySelector(".fortschritt i").style.width = `${Math.min(1, r.kreuze.length / KREUZE_VOR_LETZTER) * 100}%`;
       });
       const s = felder[ri].schloss;
@@ -1117,8 +1193,19 @@ dialog::backdrop { background: var(--schleier); }
   });
   let rollUhren = [];
 
-  /* Ein Farbwürfel ist raus, sobald jemand am Gerät die Reihe mit diesem Schloss zu hat. */
-  const farbeRaus = f => mitspieler().some(p => zugemacht(spielstand(p.id).reihen[f]));
+  /* Ein Farbwürfel ist raus, sobald jemand am Gerät die Reihe mit diesem Schloss zu hat,
+     außer die Option dafür ist ausgeschaltet. */
+  const farbeRaus = f => daten.wuerfelRaus && mitspieler().some(p => zugemacht(spielstand(p.id).reihen[f]));
+
+  /* Lässt sich das Feld aus dem Wurf bilden? Weiß plus Weiß gilt in jeder Farbe,
+     Weiß plus Farbwürfel nur in dessen Farbe. */
+  function ausWurf(farbe, zahl) {
+    const wurf = spiel().wurf;
+    if (!daten.wuerfeln || !daten.markieren || !wurf || rollUhren.length) return false;
+    const [a, b] = [Number(wurf[0]), Number(wurf[1])];
+    const c = Number(wurf[farbe + 2]);                        // NaN, wenn der Würfel fehlt
+    return zahl === a + b || zahl === a + c || zahl === b + c;
+  }
 
   function zufallsAuge() {
     const b = new Uint8Array(1);
@@ -1146,7 +1233,7 @@ dialog::backdrop { background: var(--schleier); }
     if (rollUhren.length) return;
     spiel().wurf = WUERFEL.map((_, i) => (i > 1 && farbeRaus(i - 2) ? "-" : zufallsAuge())).join("");
     sichern();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { wuerfelZeichnen(); return; }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { wuerfelZeichnen(); zeichnen(); return; }
     wuerfelZeichnen(true);
     const start = performance.now();
     rollUhren.push(setInterval(() => {
@@ -1155,14 +1242,16 @@ dialog::backdrop { background: var(--schleier); }
         if (t < 420 + i * 60) w.firstChild.innerHTML = augen(1 + Math.floor(Math.random() * 6));
         else { w.firstChild.innerHTML = augen(spiel().wurf[i]); w.classList.remove("rollt"); }
       });
-      if (t > 780) wuerfelZeichnen();
+      if (t > 780) { wuerfelZeichnen(); zeichnen(); }
     }, 65));
+    zeichnen();                            // alte Markierungen weg, solange es rollt
   }
 
   function allesZeichnen() {
+    farbmodus(daten.modus);
     aufbauen();
-    zeichnen();
     wuerfelZeichnen();
+    zeichnen();
     optionenZeichnen();
   }
 
@@ -1257,25 +1346,40 @@ dialog::backdrop { background: var(--schleier); }
     return b;
   });
 
+  const modusKnoepfe = [...$("modus").children];
+  modusKnoepfe.forEach(b => b.addEventListener("click", () => {
+    daten.modus = b.dataset.modus;
+    sichern();
+    farbmodus(daten.modus);
+    optionenZeichnen();
+  }));
+  /* Wechselt das Gerät zwischen hell und dunkel, zieht „System“ sofort mit. */
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => farbmodus(daten.modus));
+
   const imVollbild = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 
   function optionenZeichnen() {
     variantenKnoepfe.forEach((b, n) => b.setAttribute("aria-checked", n === daten.variante));
+    modusKnoepfe.forEach(b => b.setAttribute("aria-checked", b.dataset.modus === daten.modus));
     $("s-mehrere").setAttribute("aria-checked", daten.mehrere);
     $("s-wuerfeln").setAttribute("aria-checked", daten.wuerfeln);
     $("s-punkte").setAttribute("aria-checked", daten.punkteImmer);
+    $("s-raus").setAttribute("aria-checked", daten.wuerfelRaus);
+    $("s-markieren").setAttribute("aria-checked", daten.markieren);
+    $("s-raus").hidden = $("s-markieren").hidden = !daten.wuerfeln;
     $("s-vollbild").setAttribute("aria-checked", imVollbild());
   }
 
   $("zahnrad").addEventListener("click", () => { optionenZeichnen(); $("optionen").showModal(); });
 
-  for (const [id, feld] of [["s-mehrere", "mehrere"], ["s-wuerfeln", "wuerfeln"], ["s-punkte", "punkteImmer"]]) {
+  for (const [id, feld] of [["s-mehrere", "mehrere"], ["s-wuerfeln", "wuerfeln"], ["s-punkte", "punkteImmer"],
+    ["s-raus", "wuerfelRaus"], ["s-markieren", "markieren"]]) {
     $(id).addEventListener("click", () => {
       daten[feld] = !daten[feld];
       if (feld === "punkteImmer") sichtbar = false;      // ausgeschaltet heißt sofort wieder verdeckt
       sichern();
-      zeichnen();
       wuerfelZeichnen();
+      zeichnen();
       optionenZeichnen();
     });
   }
